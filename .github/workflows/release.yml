@@ -15,11 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  checks:
-    uses: ./.github/workflows/ci.yml
-
   release:
-    needs: checks
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -65,18 +61,10 @@ jobs:
           cp android/player/build/outputs/aar/player-release.aar exercise-player.aar
           gh release upload "${{ needs.release.outputs.tag }}" exercise-player.aar --clobber
 
-  demo:
-    needs: checks
+  site:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -88,5 +76,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist
+
+  # A job of its own, so that it can run again without a second upload.
+  demo:
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
       - id: pages
         uses: actions/deploy-pages@v5

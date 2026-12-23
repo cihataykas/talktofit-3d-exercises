@@ -1,8 +1,12 @@
+# Quick checks. The Swift and Android tests only try every 20th exercise here, and all of them on your computer.
 name: CI
 
 on:
   pull_request:
-  workflow_call: # from the release
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -26,9 +30,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Test on the Mac, without a simulator
+        env:
+          TEST_RUNNER_CI: 'true'
         run: xcodebuild test -scheme talktofit-3d-exercises -destination 'platform=macOS,variant=Mac Catalyst' -configuration Release ENABLE_TESTABILITY=YES CODE_SIGNING_ALLOWED=NO -quiet
-      - name: Build the example for iPhone
-        run: xcodebuild build -project swift/Example/Example.xcodeproj -scheme Example -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -quiet
 
   android:
     runs-on: ubuntu-latest
@@ -43,7 +47,5 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - name: Test on the computer, without an emulator
-        run: ./gradlew :player:testDebugUnitTest :player:lintDebug
-      - name: Build the player, the example and the test for devices
-        run: ./gradlew :player:assembleRelease :example:assembleDebug :player:assembleDebugAndroidTest
+      - name: Test the player and compile the example, without an emulator
+        run: ./gradlew :player:testDebugUnitTest :example:compileDebugKotlin

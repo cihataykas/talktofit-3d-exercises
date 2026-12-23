@@ -113,9 +113,11 @@ And the Android tests, also without a device. `connectedDebugAndroidTest` checks
 cd android && ./gradlew :player:testDebugUnitTest
 ```
 
+On GitHub the Swift and Android tests only try every 20th exercise, so run them on your computer before you open a pull request.
+
 ## Versions
 
-Every pull request that is merged into `main` becomes a version by itself: the **Release** workflow runs all checks, works out the number, and makes a tag and a [GitHub release](https://github.com/cihataykas/talktofit-3d-exercises/releases). The Swift package and the Android player use the same number. The same workflow puts the web player on [GitHub Pages](https://cihataykas.github.io/talktofit-3d-exercises/).
+Every pull request that is merged into `main` becomes a version by itself: the **Release** workflow works out the number and makes a tag and a [GitHub release](https://github.com/cihataykas/talktofit-3d-exercises/releases). The Swift package and the Android player use the same number. The same workflow puts the web player on [GitHub Pages](https://cihataykas.github.io/talktofit-3d-exercises/).
 
 The number comes from the title of the pull request: `feat: …` raises the middle number, `feat!: …` the first one, and everything else the last one.
 

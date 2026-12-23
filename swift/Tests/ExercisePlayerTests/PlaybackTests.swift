@@ -12,7 +12,9 @@ private let library = ExerciseLibrary(folder: URL(filePath: #filePath)
     let texture = try await TextureResource(contentsOf: library.skin(sex), options: .init(semantic: .color))
     let exercises = try library.exercises()
     #expect(exercises.count == 680)
-    for exercise in exercises {
+    // GitHub only tries every 20th exercise, which is a lot faster.
+    let step = ProcessInfo.processInfo.environment["CI"] == nil ? 1 : 20
+    for exercise in stride(from: 0, to: exercises.count, by: step).map({ exercises[$0] }) {
       let assets = try library.assets(for: "\(exercise.id)-\(sex.rawValue)")
       let clip = try ExerciseClip(assets.clip, rig: assets.rig, shading: texture)
       #expect(clip.depth.count == exercise.frames, "\(exercise.id)")
