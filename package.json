@@ -11,7 +11,7 @@
     "dev": "vite web",
     "build": "tsc --noEmit && vite build web",
     "preview": "vite preview web",
-    "lint": "eslint web",
+    "lint": "eslint web tools",
     "test": "vitest run --root web",
     "check": "npm run lint && npm test && npm run build"
   },

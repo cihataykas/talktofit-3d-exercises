@@ -8,4 +8,6 @@ You may share and adapt them for free, as long as you:
 - do not use them commercially,
 - share what you make from them under the same license.
 
+The TalktoFit name and logo (`docs/images/logo.png`) are not part of this license.
+
 All code is under the [PolyForm Noncommercial License 1.0.0](LICENSE).
