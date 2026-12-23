@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  swift:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test on the Mac, without a simulator
+        run: xcodebuild test -scheme talktofit-3d-exercises -destination 'platform=macOS,variant=Mac Catalyst' CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Build the example for iPhone
+        run: xcodebuild build -project swift/Example/Example.xcodeproj -scheme Example -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -quiet
