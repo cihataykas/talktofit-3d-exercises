@@ -82,4 +82,4 @@ To draw a frame:
 2. Move each vertex with its joints. Vertices of the arms use dual quaternions, the others add up `matrix × bind`.
 3. Work out the normals from the moved triangles.
 
-[`skin.ts`](../web/src/player/skin.ts) does this in about 300 lines, [`ExerciseMesh.swift`](../swift/Sources/ExercisePlayer/ExerciseMesh.swift) in Swift.
+[`skin.ts`](../web/src/player/skin.ts) does this in about 300 lines, [`ExerciseMesh.swift`](../swift/Sources/ExercisePlayer/ExerciseMesh.swift) in Swift, and [`Shaders.kt`](../android/player/src/main/kotlin/app/talktofit/exerciseplayer/Shaders.kt) on the graphics card.

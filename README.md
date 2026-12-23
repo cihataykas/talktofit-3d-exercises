@@ -4,7 +4,7 @@
 
 # TalktoFit 3D Exercises
 
-680 exercises in 3D, on a male and a female body, with a web player and a Swift player.
+680 exercises in 3D, on a male and a female body, with players for the web, iPhone and Android.
 
 **[Try it in your browser](https://cihataykas.github.io/talktofit-3d-exercises/)**
 
@@ -20,7 +20,7 @@ Turn the body, slow it down, look at one muscle, or switch between good form and
 
 These are the exercises of [TalktoFit](https://talktofit.app), a workout app for iPhone.
 
-**Türkçe:** Erkek ve kadın modelde 680 egzersiz, web ve Swift oynatıcılarıyla. Modeli döndürebilir, yavaşlatabilir, tek bir kası gösterebilir, doğru form ile sık yapılan hata arasında geçebilirsin. Video yoktur, her hareket canlı çizilir.
+**Türkçe:** Erkek ve kadın modelde 680 egzersiz, web, iPhone ve Android oynatıcılarıyla. Modeli döndürebilir, yavaşlatabilir, tek bir kası gösterebilir, doğru form ile sık yapılan hata arasında geçebilirsin. Video yoktur, her hareket canlı çizilir.
 
 ## Run it
 
@@ -69,6 +69,26 @@ ExercisePlayer(exercises[0], sex: .female, library: library, theme: .dark)
 
 You do not have to ship everything. A clip needs its own file, its rig, its skin and its equipment. [docs/FORMAT.md](docs/FORMAT.md) explains the files.
 
+## Use it in an Android app
+
+It needs Android 12 and OpenGL ES 3, and no 3D library. Download `exercise-player.aar` from the [latest release](https://github.com/cihataykas/talktofit-3d-exercises/releases/latest) into `libs` and add it to your app, which has to use Jetpack Compose. Then copy the `data` folder into `src/main/assets`.
+
+```kotlin
+// build.gradle.kts
+dependencies { implementation(files("libs/exercise-player.aar")) }
+```
+
+```kotlin
+val library = ExerciseLibrary(context.assets, "data")
+val exercises = library.exercises() // reads a file, so not on the main thread
+
+ExercisePlayer(exercises[0], library, Modifier.fillMaxSize(), sex = ExerciseSex.FEMALE, theme = ExerciseTheme.DARK)
+```
+
+`ExercisePlayerView` is the same player without Compose. [`android/example`](android/example) is a small app with all exercises: open the `android` folder in Android Studio and press Run.
+
+The graphics card moves the body, so the processor has little to do. The speed has only been measured in the emulator so far, not on a real phone.
+
 ## How it works
 
 ```
@@ -76,7 +96,9 @@ data/                        the exercises
 web/src/player/              the web player, only needs three.js
 web/src/main.ts              the page with the list
 swift/Sources/ExercisePlayer the Swift player, only needs RealityKit
-swift/Example/               an example app
+swift/Example/               an example app for iPhone
+android/player/              the Android player, only needs OpenGL ES
+android/example/             an example app for Android
 ```
 
 `npm run check` runs the linter, the tests and a production build. The tests play every exercise and every mistake on both bodies. The Swift tests do the same on a Mac, without a simulator:
@@ -85,9 +107,15 @@ swift/Example/               an example app
 xcodebuild test -scheme talktofit-3d-exercises -destination 'platform=macOS,variant=Mac Catalyst' -configuration Release ENABLE_TESTABILITY=YES
 ```
 
+And the Android tests, also without a device. `connectedDebugAndroidTest` checks the graphics card of a phone or an emulator:
+
+```bash
+cd android && ./gradlew :player:testDebugUnitTest
+```
+
 ## Versions
 
-Every pull request that is merged into `main` becomes a version by itself: the **Release** workflow runs all checks, works out the number, and makes a tag and a [GitHub release](https://github.com/cihataykas/talktofit-3d-exercises/releases). The Swift package uses the same number. The same workflow puts the web player on [GitHub Pages](https://cihataykas.github.io/talktofit-3d-exercises/).
+Every pull request that is merged into `main` becomes a version by itself: the **Release** workflow runs all checks, works out the number, and makes a tag and a [GitHub release](https://github.com/cihataykas/talktofit-3d-exercises/releases). The Swift package and the Android player use the same number. The same workflow puts the web player on [GitHub Pages](https://cihataykas.github.io/talktofit-3d-exercises/).
 
 The number comes from the title of the pull request: `feat: …` raises the middle number, `feat!: …` the first one, and everything else the last one.
 
