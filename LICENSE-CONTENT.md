@@ -1,6 +1,6 @@
 # Content license
 
-The motion clips, body models, equipment and muscle data in the `data` folder are licensed under the [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+The motion clips, body models, equipment and muscle data in the `data` folder, and the pictures of them in `docs/images`, are licensed under the [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 You may share and adapt them for free, as long as you:
 
@@ -10,4 +10,4 @@ You may share and adapt them for free, as long as you:
 
 The TalktoFit name and logo (`docs/images/logo.png`) are not part of this license.
 
-All code is under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+All code is under the [MIT License](LICENSE).
