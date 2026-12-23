@@ -1,0 +1,1 @@
+The files in this folder are not under the MIT License of the code. They are under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): free to share and adapt with credit, not for commercial use. See [LICENSE-CONTENT.md](https://github.com/cihataykas/talktofit-3d-exercises/blob/main/LICENSE-CONTENT.md).

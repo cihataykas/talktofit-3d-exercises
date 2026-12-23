@@ -1,7 +1,7 @@
 {
   "name": "talktofit-3d-exercises",
   "private": true,
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "MIT",
   "description": "680 exercises in 3D, with a web player and a Swift player.",
   "type": "module",
   "engines": {
