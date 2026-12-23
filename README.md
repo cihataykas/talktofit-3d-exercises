@@ -1,10 +1,16 @@
 <div align="center">
 
+<img src="docs/images/logo.png" alt="TalktoFit" width="260" />
+
 # TalktoFit 3D Exercises
 
 680 exercises in 3D, on a male and a female body, with a web player and a Swift player.
 
+[![Version](https://img.shields.io/github/v/release/cihataykas/talktofit-3d-exercises?label=version&color=2f6fed)](https://github.com/cihataykas/talktofit-3d-exercises/releases)
+[![Release](https://img.shields.io/github/actions/workflow/status/cihataykas/talktofit-3d-exercises/release.yml?branch=main&label=release)](https://github.com/cihataykas/talktofit-3d-exercises/actions/workflows/release.yml)
 [![License](https://img.shields.io/badge/license-noncommercial-1e5a48)](#license)
+
+<img src="docs/images/demo.gif" alt="The web player: showing one muscle, a mistake and the good form of the bench press, turning the body, changing to the female body, moving through the frames, and opening a squat, a kettlebell swing, a treadmill run and pull ups from the list" width="840" />
 
 </div>
 
@@ -46,7 +52,7 @@ The numbers in `load` are the `share` of each muscle in [`catalog.json`](data/ca
 
 ## Use it in an iPhone app
 
-Add this repository as a Swift package. It needs iOS 18. Then add the `data` folder to your app as a folder, so that its structure is kept.
+Add `https://github.com/cihataykas/talktofit-3d-exercises` as a Swift package, from version 1.0.0. It needs iOS 18. Then add the `data` folder to your app as a folder, so that its structure is kept.
 
 ```swift
 import ExercisePlayer
@@ -77,6 +83,12 @@ swift/Example/               an example app
 xcodebuild test -scheme talktofit-3d-exercises -destination 'platform=macOS,variant=Mac Catalyst' -configuration Release ENABLE_TESTABILITY=YES
 ```
 
+## Versions
+
+Every pull request that is merged into `main` becomes a version by itself: the **Release** workflow runs all checks, works out the number, and makes a tag and a [GitHub release](https://github.com/cihataykas/talktofit-3d-exercises/releases). The Swift package uses the same number.
+
+The number comes from the title of the pull request: `feat: …` raises the middle number, `feat!: …` the first one, and everything else the last one.
+
 ## Known limits
 
 - The movements were rebuilt from films taken from one side. Depth is an estimate.
@@ -92,6 +104,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Not for commercial use. Code is under the [PolyForm Noncommercial License 1.0.0](LICENSE). The exercises are under [CC BY-NC-SA 4.0](LICENSE-CONTENT.md).
+Not for commercial use. Code is under the [PolyForm Noncommercial License 1.0.0](LICENSE). The exercises are under [CC BY-NC-SA 4.0](LICENSE-CONTENT.md). The TalktoFit name and logo are not part of either license.
 
 Made by Cihat, [@cihataykas on X](https://x.com/cihataykas).
