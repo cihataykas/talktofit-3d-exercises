@@ -6,6 +6,8 @@
 
 680 exercises in 3D, on a male and a female body, with a web player and a Swift player.
 
+**[Try it in your browser](https://cihataykas.github.io/talktofit-3d-exercises/)**
+
 [![Version](https://img.shields.io/github/v/release/cihataykas/talktofit-3d-exercises?label=version&color=2f6fed)](https://github.com/cihataykas/talktofit-3d-exercises/releases)
 [![Release](https://img.shields.io/github/actions/workflow/status/cihataykas/talktofit-3d-exercises/release.yml?branch=main&label=release)](https://github.com/cihataykas/talktofit-3d-exercises/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1e5a48)](LICENSE)
@@ -85,7 +87,7 @@ xcodebuild test -scheme talktofit-3d-exercises -destination 'platform=macOS,vari
 
 ## Versions
 
-Every pull request that is merged into `main` becomes a version by itself: the **Release** workflow runs all checks, works out the number, and makes a tag and a [GitHub release](https://github.com/cihataykas/talktofit-3d-exercises/releases). The Swift package uses the same number.
+Every pull request that is merged into `main` becomes a version by itself: the **Release** workflow runs all checks, works out the number, and makes a tag and a [GitHub release](https://github.com/cihataykas/talktofit-3d-exercises/releases). The Swift package uses the same number. The same workflow puts the web player on [GitHub Pages](https://cihataykas.github.io/talktofit-3d-exercises/).
 
 The number comes from the title of the pull request: `feat: …` raises the middle number, `feat!: …` the first one, and everything else the last one.
 
