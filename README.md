@@ -8,8 +8,7 @@
 
 [![Version](https://img.shields.io/github/v/release/cihataykas/talktofit-3d-exercises?label=version&color=2f6fed)](https://github.com/cihataykas/talktofit-3d-exercises/releases)
 [![Release](https://img.shields.io/github/actions/workflow/status/cihataykas/talktofit-3d-exercises/release.yml?branch=main&label=release)](https://github.com/cihataykas/talktofit-3d-exercises/actions/workflows/release.yml)
-[![Code: MIT](https://img.shields.io/badge/code-MIT-1e5a48)](LICENSE)
-[![Exercises: CC BY-NC-SA 4.0](https://img.shields.io/badge/exercises-CC%20BY--NC--SA%204.0-1e5a48)](LICENSE-CONTENT.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1e5a48)](LICENSE)
 
 <img src="docs/images/demo.gif" alt="The web player: showing one muscle, a mistake and the good form of the bench press, turning the body, changing to the female body, moving through the frames, and opening a squat, a kettlebell swing, a treadmill run and pull ups from the list" width="840" />
 
@@ -105,9 +104,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-- **Code**, which is both players, the file format and the tools: [MIT](LICENSE). Use it for anything, also in a commercial product.
-- **Exercises**, which is everything in `data` with the body models: [CC BY-NC-SA 4.0](LICENSE-CONTENT.md). Free to use and change with credit, but not for commercial use.
+[MIT](LICENSE), for everything in this repository: the players, the exercises and the body models. Use it for anything, also in a commercial product.
 
-The TalktoFit name and logo are not part of either license.
+The TalktoFit name and logo are not part of the license.
 
 Made by Cihat, [@cihataykas on X](https://x.com/cihataykas).
