@@ -28,6 +28,7 @@ const player = new ExercisePlayer($<HTMLCanvasElement>('stage'), {
   data: import.meta.env.BASE_URL,
   onFrame(frame) {
     time.value = String(frame)
+    time.style.setProperty('--at', `${(100 * frame) / Math.max(1, player.frames - 1)}%`)
     $('frame').textContent = `${frame + 1} / ${player.frames}`
   },
   onMuscle: (hit) => pickMuscle(hit === muscle ? 0 : hit),
@@ -107,9 +108,7 @@ function mark() {
   $('list').querySelector('[aria-current]')?.removeAttribute('aria-current')
   const link = $('list').querySelector(`[data-id="${current?.id}"]`)
   link?.setAttribute('aria-current', 'true')
-  // Rows above it get their real height once they have been drawn.
   link?.scrollIntoView({ block: 'nearest' })
-  requestAnimationFrame(() => link?.scrollIntoView({ block: 'nearest' }))
 }
 
 function list() {
