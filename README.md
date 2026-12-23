@@ -74,7 +74,7 @@ swift/Example/               an example app
 `npm run check` runs the linter, the tests and a production build. The tests play every exercise and every mistake on both bodies. The Swift tests do the same on a Mac, without a simulator:
 
 ```bash
-xcodebuild test -scheme talktofit-3d-exercises -destination 'platform=macOS,variant=Mac Catalyst'
+xcodebuild test -scheme talktofit-3d-exercises -destination 'platform=macOS,variant=Mac Catalyst' -configuration Release ENABLE_TESTABILITY=YES
 ```
 
 ## Known limits
