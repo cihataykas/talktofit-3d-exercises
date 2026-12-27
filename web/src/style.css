@@ -85,6 +85,18 @@ button:hover {
   gap: 10px;
   padding: 18px 16px 12px;
 }
+#filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#filters select {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 26px 0 12px;
+  font-size: 13px;
+  background-position: right 10px center;
+}
 #count {
   color: var(--quiet);
   font-size: 13px;
@@ -148,13 +160,28 @@ main {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
 .chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-#muscles {
-  margin-top: 10px;
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 20px;
+  background: #e8eef5;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
 }
 .chips button {
   min-height: 34px;
@@ -176,14 +203,31 @@ main {
 .pair button:first-child {
   border-radius: 20px 0 0 20px;
 }
+.pair button:not(:first-child) {
+  margin-left: -1px;
+}
+.pair button:not(:first-child):not(:last-child) {
+  border-radius: 0;
+}
 .pair button:last-child {
   border-radius: 0 20px 20px 0;
-  margin-left: -1px;
+}
+.pair button:hover,
+.pair button[aria-pressed='true'] {
+  position: relative;
+  z-index: 1;
 }
 .pair button[aria-pressed='true'] {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--panel);
+}
+#scope button,
+#kind button {
+  flex: 1;
+  min-height: 36px;
+  padding: 0 8px;
+  font-size: 14px;
 }
 #forms {
   display: flex;
@@ -271,6 +315,11 @@ main {
   #library header > * {
     min-width: 0;
   }
+  #scope,
+  #filters,
+  #kind {
+    grid-column: 1 / -1;
+  }
   h1,
   #count {
     display: none;
@@ -289,10 +338,13 @@ main {
     width: 74px;
     padding: 0;
   }
-  #muscles {
+  .meta {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+  #muscles {
+    flex-wrap: nowrap;
   }
   #top > :first-child {
     min-width: 0;
@@ -309,7 +361,8 @@ main {
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .chips button {
+  .chips button,
+  .badge {
     flex: none;
   }
 }
