@@ -176,14 +176,30 @@ main {
 .pair button:first-child {
   border-radius: 20px 0 0 20px;
 }
+.pair button:not(:first-child) {
+  margin-left: -1px;
+}
+.pair button:not(:first-child):not(:last-child) {
+  border-radius: 0;
+}
 .pair button:last-child {
   border-radius: 0 20px 20px 0;
-  margin-left: -1px;
+}
+.pair button:hover,
+.pair button[aria-pressed='true'] {
+  position: relative;
+  z-index: 1;
 }
 .pair button[aria-pressed='true'] {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--panel);
+}
+#scope button {
+  flex: 1;
+  min-height: 36px;
+  padding: 0 8px;
+  font-size: 14px;
 }
 #forms {
   display: flex;
@@ -270,6 +286,9 @@ main {
   }
   #library header > * {
     min-width: 0;
+  }
+  #scope {
+    grid-column: 1 / -1;
   }
   h1,
   #count {

@@ -1,5 +1,7 @@
 import { ExercisePlayer, type Mistake, type Sex } from './player'
 
+type Scope = 'primary' | 'high' | 'all'
+
 interface Exercise {
   id: string
   name: string
@@ -20,6 +22,7 @@ let exercises: Exercise[] = []
 let shown: Exercise[] = []
 let current: Exercise | undefined
 let sex: Sex = 'male'
+let scope: Scope = 'primary'
 let muscle = 0
 let mistake: Mistake | null = null
 let wrong = false
@@ -52,7 +55,16 @@ function pickMuscle(index: number) {
   press()
 }
 
-/** Shows a mistake, or the good form at the same place. Without a mistake the whole body is shown. */
+function matchesScope(exercise: Exercise, muscleName: string, mode: Scope) {
+  const entry = exercise.muscles.find((m) => m.name === muscleName)
+  if (!entry) return false
+  if (mode === 'all') return true
+  if (mode === 'high') return entry.share >= 0.8
+  const maxShare = Math.max(...exercise.muscles.map((m) => m.share))
+  return entry.share === maxShare
+}
+
+/** Shows a mistake, or returns to the full good form when cleared. */
 function show(next: Mistake | null, bad: boolean) {
   mistake = next
   wrong = Boolean(next) && bad
@@ -62,6 +74,7 @@ function show(next: Mistake | null, bad: boolean) {
 
 function press() {
   ;[...$('muscles').children].forEach((b, i) => b.setAttribute('aria-pressed', String(muscle === i + 1)))
+  $('mistakes').hidden = !wrong
   ;[...$('mistakes').children].forEach((b, i) => {
     b.setAttribute('aria-pressed', String(mistake?.id === current!.mistakes[i].id))
     b.classList.toggle('good', !wrong)
@@ -71,6 +84,9 @@ function press() {
   }
   for (const b of document.querySelectorAll<HTMLElement>('[data-sex]')) {
     b.setAttribute('aria-pressed', String(b.dataset.sex === sex))
+  }
+  for (const b of document.querySelectorAll<HTMLElement>('[data-scope]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.scope === scope))
   }
   $('play').textContent = player.playing ? 'Pause' : 'Play'
 }
@@ -87,7 +103,7 @@ async function open() {
   document.title = `${next.name} · TalktoFit 3D Exercises`
   $('name').textContent = next.name
   $('muscles').replaceChildren(...next.muscles.map((m, i) => chip(m.name, () => pickMuscle(muscle === i + 1 ? 0 : i + 1))))
-  $('mistakes').replaceChildren(...next.mistakes.map((m) => chip(m.label, () => (mistake?.id === m.id && wrong ? show(null, false) : show(m, true)))))
+  $('mistakes').replaceChildren(...next.mistakes.map((m) => chip(m.label, () => show(m, true))))
   time.max = String(next.frames - 1)
   mark()
   press()
@@ -114,9 +130,18 @@ function mark() {
 
 function list() {
   const words = search.value.toLowerCase().split(/\s+/)
+  const selectedMuscle = filter.value
+  $('scope').hidden = !selectedMuscle
   shown = exercises.filter(
-    (e) => words.every((w) => e.name.toLowerCase().includes(w)) && (!filter.value || e.muscles.some((m) => m.name === filter.value)),
+    (e) => words.every((w) => e.name.toLowerCase().includes(w)) && (!selectedMuscle || matchesScope(e, selectedMuscle, scope)),
   )
+  if (selectedMuscle) {
+    shown.sort((a, b) => {
+      const shareA = a.muscles.find((m) => m.name === selectedMuscle)?.share ?? 0
+      const shareB = b.muscles.find((m) => m.name === selectedMuscle)?.share ?? 0
+      return shareB - shareA
+    })
+  }
   $('count').textContent = shown.length === 1 ? '1 exercise' : `${shown.length} exercises`
   $('list').replaceChildren(
     ...shown.map((e) => {
@@ -162,9 +187,15 @@ search.oninput = filter.onchange = list
 for (const b of document.querySelectorAll<HTMLElement>('[data-sex]')) {
   b.onclick = () => (location.hash = `${current?.id}/${b.dataset.sex}`)
 }
+for (const b of document.querySelectorAll<HTMLElement>('[data-scope]')) {
+  b.onclick = () => {
+    scope = b.dataset.scope as Scope
+    press()
+    list()
+  }
+}
 for (const b of document.querySelectorAll<HTMLElement>('[data-form]')) {
-  // A second click on the good form goes back to the whole body.
-  b.onclick = () => (b.dataset.form === 'wrong' ? show(mistake ?? current!.mistakes[0], true) : show(wrong ? mistake : null, false))
+  b.onclick = () => (b.dataset.form === 'wrong' ? show(mistake ?? current!.mistakes[0], true) : show(null, false))
 }
 addEventListener('hashchange', open)
 addEventListener('keydown', (e) => {

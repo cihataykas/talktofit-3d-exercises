@@ -15,6 +15,9 @@
         <h1>3D Exercises</h1>
         <input id="search" type="search" placeholder="Search" aria-label="Search exercises" autocomplete="off" />
         <select id="muscle" aria-label="Muscle"><option value="">All muscles</option></select>
+        <div id="scope" class="pair" role="group" aria-label="Muscle contribution" hidden>
+          <button data-scope="primary" aria-pressed="true">Primary</button><button data-scope="high">80%+</button><button data-scope="all">All</button>
+        </div>
         <p id="count" role="status"></p>
       </header>
       <ul id="list"></ul>
