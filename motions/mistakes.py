@@ -50,6 +50,10 @@ def each(g):
     """g(key, w) changes one key pose."""
     return lambda K, w: [g(k, x) for k, x in zip(K, w)]
 
+def rounded(k, x):
+    """The back rounds as the trunk goes down. The hips tuck under with it, or the head would go into the floor in a plank."""
+    down = min(1, max(0, (float(k['lean']) - 10) / 40)); k.update(bend=num(k['bend']) + 30 * down, lean=num(k['lean']) - 20 * down)
+
 def bent_over(K):
     """How far down each key pose is in a hinge: 1 at the lowest, 0 standing."""
     a = np.array([float(k['lean']) + .5 * float(k['bend']) for k in K]); lo = min(a.min(), 5); return np.clip((a - lo) / max(1., a.max() - lo), 0, 1)
@@ -230,7 +234,7 @@ def of(e):
         return [half('Chin stays below the bar', 'elbows', .5), M('kick', 'Legs kick to help', 'hips', 'side', add(1, 0, hf=48, kb=30, lean=-7)), M('neck', 'Chin reaches for the bar', 'neck', 'side', add(1, 0, nod=-32))]
     if set_ == 'm_core': return core(e, has, arm)
     if set_ == 'n_power':
-        if has('burpee', 'thrust', 'maker', 'devil'): return [M('back', 'Back rounds', 'back', 'side', each(lambda k, x: k.update(bend=num(k['bend']) + 30 * min(1, max(0, (float(k['lean']) - 10) / 40))))), neck(28, 1.), TEMPO]
+        if has('burpee', 'thrust', 'maker', 'devil'): return [M('back', 'Back rounds', 'back', 'side', each(rounded)), neck(28, 1.), TEMPO]
         if has('get-up'): return [M('look', 'Eyes leave the weight', 'neck', 'home', add(1, 1, nod=34)), TEMPO]
         if has('windmill'): return [M('knees', 'Knees bend too much', 'knees', 'home', add(1, 0, drop=.11)), M('back', 'Back rounds', 'back', 'home', add(1, 0, bend=28)), TEMPO]
         if has('jump', 'hop', 'landing', 'bound', 'jack'): 
