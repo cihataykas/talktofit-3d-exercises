@@ -18,6 +18,13 @@
         <div id="scope" class="pair" role="group" aria-label="Muscle contribution" hidden>
           <button data-scope="primary" aria-pressed="true">Primary</button><button data-scope="high">80%+</button><button data-scope="all">All</button>
         </div>
+        <div id="filters">
+          <select id="equipment" aria-label="Equipment"><option value="">All equipment</option></select>
+          <select id="movement" aria-label="Movement"><option value="">All movements</option></select>
+        </div>
+        <div id="kind" class="pair" role="group" aria-label="Exercise type">
+          <button data-kind="all" aria-pressed="true">All</button><button data-kind="compound">Compound</button><button data-kind="isolation">Isolation</button>
+        </div>
         <p id="count" role="status"></p>
       </header>
       <ul id="list"></ul>
@@ -27,7 +34,10 @@
       <div id="top">
         <div>
           <h2 id="name"></h2>
-          <div id="muscles" class="chips" role="group" aria-label="Working muscles"></div>
+          <div class="meta">
+            <div id="muscles" class="chips" role="group" aria-label="Working muscles"></div>
+            <span id="kind-badge" class="badge" hidden></span>
+          </div>
         </div>
         <div id="sex" class="pair" role="group" aria-label="Body">
           <button data-sex="male">Male</button><button data-sex="female">Female</button>

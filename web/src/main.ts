@@ -1,21 +1,71 @@
 import { ExercisePlayer, type Mistake, type Sex } from './player'
 
 type Scope = 'primary' | 'high' | 'all'
+type Kind = 'all' | 'compound' | 'isolation'
 
 interface Exercise {
   id: string
   name: string
   fps: number
   frames: number
+  set?: string
   /** In the order of the clip. The hardest working muscle has a share of 1. */
   muscles: { name: string; share: number }[]
   mistakes: (Mistake & { label: string })[]
+}
+
+const SET_LABELS: Record<string, string> = {
+  a_squat: 'Squat',
+  b_lunge: 'Lunge',
+  c_legs: 'Legs',
+  c_pull: 'Pull',
+  d_hinge: 'Hinge',
+  e_glutes: 'Glutes',
+  f_bench: 'Bench',
+  g_push: 'Push',
+  h_press: 'Press',
+  i_raise: 'Raise',
+  j_arms: 'Arms',
+  k_rows: 'Rows',
+  l_pulls: 'Pulls',
+  m_core: 'Core',
+  n_power: 'Power',
+  p_straps: 'Straps',
+  q_mobility: 'Mobility',
+  r_cardio: 'Cardio',
+}
+
+function getEquipment(name: string): string {
+  const n = name.toLowerCase()
+  if (n.includes('smith machine')) return 'Smith Machine'
+  if (n.includes('ez bar') || n.includes('ez-bar')) return 'EZ Bar'
+  if (n.includes('trap bar') || n.includes('hex bar')) return 'Trap Bar'
+  if (n.includes('kettlebell')) return 'Kettlebell'
+  if (n.includes('dumbbell')) return 'Dumbbell'
+  if (n.includes('barbell')) return 'Barbell'
+  if (n.includes('cable')) return 'Cable'
+  if (n.includes('machine') || n.includes('lever ') || n.includes('pec deck') || n.includes('selectorized') || n.includes('pendulum squat')) {
+    return 'Machine'
+  }
+  if (n.includes('band')) return 'Band'
+  return 'Bodyweight / Other'
+}
+
+function getMovement(exercise: Exercise): string {
+  if (!exercise.set) return ''
+  return SET_LABELS[exercise.set] ?? exercise.set.replace(/^[a-z]_/, '')
+}
+
+function isCompound(exercise: Exercise): boolean {
+  return exercise.muscles.filter((m) => m.share >= 0.6).length >= 2
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const time = $<HTMLInputElement>('time')
 const search = $<HTMLInputElement>('search')
 const filter = $<HTMLSelectElement>('muscle')
+const equipmentFilter = $<HTMLSelectElement>('equipment')
+const movementFilter = $<HTMLSelectElement>('movement')
 const message = $('message')
 
 let exercises: Exercise[] = []
@@ -23,6 +73,7 @@ let shown: Exercise[] = []
 let current: Exercise | undefined
 let sex: Sex = 'male'
 let scope: Scope = 'primary'
+let kind: Kind = 'all'
 let muscle = 0
 let mistake: Mistake | null = null
 let wrong = false
@@ -88,6 +139,9 @@ function press() {
   for (const b of document.querySelectorAll<HTMLElement>('[data-scope]')) {
     b.setAttribute('aria-pressed', String(b.dataset.scope === scope))
   }
+  for (const b of document.querySelectorAll<HTMLElement>('[data-kind]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.kind === kind))
+  }
   $('play').textContent = player.playing ? 'Pause' : 'Play'
 }
 
@@ -102,7 +156,11 @@ async function open() {
   $('forms').hidden = !next.mistakes.length
   document.title = `${next.name} · TalktoFit 3D Exercises`
   $('name').textContent = next.name
-  $('muscles').replaceChildren(...next.muscles.map((m, i) => chip(m.name, () => pickMuscle(muscle === i + 1 ? 0 : i + 1))))
+  $('muscles').replaceChildren(
+    ...next.muscles.map((m, i) => chip(`${m.name} ${Math.round(m.share * 100)}%`, () => pickMuscle(muscle === i + 1 ? 0 : i + 1))),
+  )
+  $('kind-badge').textContent = isCompound(next) ? 'Compound' : 'Isolation'
+  $('kind-badge').hidden = false
   $('mistakes').replaceChildren(...next.mistakes.map((m) => chip(m.label, () => show(m, true))))
   time.max = String(next.frames - 1)
   mark()
@@ -131,10 +189,18 @@ function mark() {
 function list() {
   const words = search.value.toLowerCase().split(/\s+/)
   const selectedMuscle = filter.value
+  const selectedEquipment = equipmentFilter.value
+  const selectedMovement = movementFilter.value
   $('scope').hidden = !selectedMuscle
-  shown = exercises.filter(
-    (e) => words.every((w) => e.name.toLowerCase().includes(w)) && (!selectedMuscle || matchesScope(e, selectedMuscle, scope)),
-  )
+  shown = exercises.filter((e) => {
+    if (!words.every((w) => e.name.toLowerCase().includes(w))) return false
+    if (selectedMuscle && !matchesScope(e, selectedMuscle, scope)) return false
+    if (selectedEquipment && getEquipment(e.name) !== selectedEquipment) return false
+    if (selectedMovement && getMovement(e) !== selectedMovement) return false
+    if (kind === 'compound' && !isCompound(e)) return false
+    if (kind === 'isolation' && isCompound(e)) return false
+    return true
+  })
   if (selectedMuscle) {
     shown.sort((a, b) => {
       const shareA = a.muscles.find((m) => m.name === selectedMuscle)?.share ?? 0
@@ -183,13 +249,20 @@ time.oninput = () => {
   press()
 }
 $<HTMLSelectElement>('speed').onchange = (e) => (player.speed = Number((e.target as HTMLSelectElement).value))
-search.oninput = filter.onchange = list
+search.oninput = filter.onchange = equipmentFilter.onchange = movementFilter.onchange = list
 for (const b of document.querySelectorAll<HTMLElement>('[data-sex]')) {
   b.onclick = () => (location.hash = `${current?.id}/${b.dataset.sex}`)
 }
 for (const b of document.querySelectorAll<HTMLElement>('[data-scope]')) {
   b.onclick = () => {
     scope = b.dataset.scope as Scope
+    press()
+    list()
+  }
+}
+for (const b of document.querySelectorAll<HTMLElement>('[data-kind]')) {
+  b.onclick = () => {
+    kind = b.dataset.kind as Kind
     press()
     list()
   }
@@ -215,6 +288,8 @@ fetch(`${import.meta.env.BASE_URL}catalog.json`)
   .then((all: Exercise[]) => {
     exercises = all
     for (const name of [...new Set(all.flatMap((e) => e.muscles.map((m) => m.name)))].sort()) filter.add(new Option(name))
+    for (const eq of [...new Set(all.map((e) => getEquipment(e.name)))].sort()) equipmentFilter.add(new Option(eq))
+    for (const mv of [...new Set(all.map(getMovement).filter(Boolean))].sort()) movementFilter.add(new Option(mv))
     list()
     return open()
   })
