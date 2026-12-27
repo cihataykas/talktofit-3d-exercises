@@ -117,6 +117,12 @@ function list() {
   shown = exercises.filter(
     (e) => words.every((w) => e.name.toLowerCase().includes(w)) && (!filter.value || e.muscles.some((m) => m.name === filter.value)),
   )
+  // With a muscle chosen, the exercises that work it hardest come first. Equal shares keep their order.
+  if (filter.value) {
+    // A few exercises name a muscle twice: the higher share counts.
+    const share = (e: Exercise) => Math.max(...e.muscles.filter((m) => m.name === filter.value).map((m) => m.share))
+    shown.sort((a, b) => share(b) - share(a))
+  }
   $('count').textContent = shown.length === 1 ? '1 exercise' : `${shown.length} exercises`
   $('list').replaceChildren(
     ...shown.map((e) => {
@@ -158,7 +164,12 @@ time.oninput = () => {
   press()
 }
 $<HTMLSelectElement>('speed').onchange = (e) => (player.speed = Number((e.target as HTMLSelectElement).value))
-search.oninput = filter.onchange = list
+search.oninput = list
+filter.onchange = () => {
+  list()
+  // Show the top of the new order, not the place of the open exercise.
+  $('list').scrollTop = 0
+}
 for (const b of document.querySelectorAll<HTMLElement>('[data-sex]')) {
   b.onclick = () => (location.hash = `${current?.id}/${b.dataset.sex}`)
 }
