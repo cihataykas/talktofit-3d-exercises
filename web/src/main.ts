@@ -179,14 +179,20 @@ for (const b of document.querySelectorAll<HTMLElement>('[data-form]')) {
 }
 addEventListener('hashchange', open)
 addEventListener('keydown', (e) => {
-  if (e.target !== document.body) return
+  const target = e.target as HTMLElement
+  if (target.closest('input, select, textarea, [contenteditable="true"]')) return
   if (e.key === ' ') {
+    if (target.closest('button, a')) return
     e.preventDefault()
     toggle()
   } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault()
     player.pause()
     player.seek(player.frame + (e.key === 'ArrowLeft' ? -1 : 1))
     press()
+  } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault()
+    step(e.key === 'ArrowUp' ? -1 : 1)
   }
 })
 
