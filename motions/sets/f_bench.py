@@ -4,10 +4,13 @@ from sets.a_squat import smith, UP_, SIDES_
 from gear import FRAME, STEEL, PAD, DARK, RUBBER, WOOD, BAND, STRAP, BLUE
 CH = 'ch fd.6 tr.6'; INC = 'ch.9 fd.8 tr.6'
 PRESS = (.05, .47, .52, .93)
-def bar_press(name, m, a=0, gw=.225, low=-.155, top=(-.03, .62), el=(.85, -.55, -.5), prop='bar-heavy', gear=None, th=(-1, 0, 0), floor=None, sec=3.6, keys=None, rack=True, **kw):
-    ex(name, m, keys or [dict(bar=top, el=(1, -.6, -.2)), dict(bar=(low, -.004), el=el)], sec, PRESS, {**lying(a), 'gw': gw, 'th': th, **(floor or {})}, prop=prop, arm='bar', barf='press', gear=gear or (lambda g: g.bench(rack)), **{**LIE(a), **kw})
+def over(a, feet, up):
+    """A place `up` straight above the shoulders and `feet` towards the feet, on a bench at `a` degrees, in the axes of the trunk."""
+    c, s = np.cos(np.radians(a)), np.sin(np.radians(a)); return float(up * s - feet * c), float(up * c + feet * s)
+def bar_press(name, m, a=0, gw=.225, low=-.155, top=None, el=(.85, -.55, -.5), prop='bar-heavy', gear=None, th=(-1, 0, 0), floor=None, sec=3.6, keys=None, rack=True, **kw):
+    ex(name, m, keys or [dict(bar=top or over(a, .03, .62), el=(1, -.6, -.2)), dict(bar=(low, -.004), el=el)], sec, PRESS, {**lying(a), 'gw': gw, 'th': th, **(floor or {})}, prop=prop, arm='bar', barf='press', gear=gear or (lambda g: g.bench(rack)), **{**LIE(a), **kw})
 bar_press('Barbell Bench Press', CH); bar_press('Wide-Grip Barbell Bench Press', 'ch fd.6 tr.4', gw=.272, low=-.13, el=(1, -.3, -.5)); bar_press('Barbell Close Grip Bench Press', 'tr ch.7 fd.5', gw=.115, low=-.19, el=(.45, -1, -.4)); bar_press('Reverse-Grip Barbell Bench Press', 'ch.9 tr.7 fd.7', gw=.150, low=-.20, el=(.08, -1, -.25), th=(1, 0, 0))
-bar_press('Barbell Incline Bench Press', INC, 30, low=-.10); bar_press('Barbell High Incline Bench Press', 'fd ch.8 tr.6', 50, low=-.06, gw=.205); bar_press('Decline Barbell Bench Press', 'ch tr.6 fd.4', -18, low=-.18)
+bar_press('Barbell Incline Bench Press', INC, 30, low=-.065, top=over(30, .115, .61)); bar_press('Barbell High Incline Bench Press', 'fd ch.8 tr.6', 50, low=.0, top=over(50, .10, .60), gw=.205); bar_press('Decline Barbell Bench Press', 'ch tr.6 fd.4', -18, low=-.18)
 SM = lambda g: (g.bench(False), smith(g))
 def smith_press(name, m, a=0, y=-.12, **kw):
     th = np.radians(90 - a if a >= 0 else 90 - a); L = .60; z = 0
@@ -21,10 +24,10 @@ FM = lambda g: g.mat(-1.15, .30)
 bar_press('Barbell Floor Press', 'tr ch.9 fd.5', keys=[dict(bar=(-.04, .62), el=(1, -.6, -.2)), dict(bar=(-.13, .27), el=(.75, -.7, -.35))], gw=.20, floor=on_floor(), gear=FM)
 # dumbbells and kettlebells
 IN, NEU = (-1, 0, 0), (-.25, 1, 0)
-def db_press(name, m, a=0, th=IN, low=(.235, -.12, .11), top=(.02, -.02, .64), el=(.8, -.6, -.6), prop='dumbbell', floor=None, held='LR', gear=None, keys=None, sec=3.4, **kw):
-    ex(name, m, keys or [dict(h=top, el=(1, -.6, -.2)), dict(h=low, el=el)], sec, PRESS, {**lying(a), 'th': th, **(floor or {})}, prop=prop, held=held, arm='ik', gear=gear or (lambda g: g.bench(False)), **{**LIE(a), **kw})
+def db_press(name, m, a=0, th=IN, low=(.235, -.12, .11), top=None, el=(.8, -.6, -.6), prop='dumbbell', floor=None, held='LR', gear=None, keys=None, sec=3.4, **kw):
+    ex(name, m, keys or [dict(h=top or (.02, *over(a, .02, .64)), el=(1, -.6, -.2)), dict(h=low, el=el)], sec, PRESS, {**lying(a), 'th': th, **(floor or {})}, prop=prop, held=held, arm='ik', gear=gear or (lambda g: g.bench(False)), **{**LIE(a), **kw})
 db_press('Dumbbell Bench Press', CH); db_press('Dumbbell Incline Bench Press', INC, 30, low=(.235, -.09, .11)); db_press('Dumbbell Decline Bench Press', 'ch tr.6 fd.4', -18)
-db_press('Neutral-Grip Dumbbell Bench Press', 'ch tr.8 fd.6', th=NEU, low=(.10, -.20, .10), el=(.35, -1, -.6)); db_press('Dumbbell Neutral High Incline Bench Press', 'fd ch.8 tr.6', 50, th=NEU, low=(.12, -.14, .12), el=(.4, -1, -.5))
+db_press('Neutral-Grip Dumbbell Bench Press', 'ch tr.8 fd.6', th=NEU, low=(.10, -.20, .10), el=(.35, -1, -.6)); db_press('Dumbbell Neutral High Incline Bench Press', 'fd ch.8 tr.6', 50, th=NEU, low=(.12, -.09, .12), top=(.02, *over(50, .09, .60)), el=(.4, -1, -.5))
 db_press('Floor Press', 'tr ch.9 fd.5', low=(.21, -.12, .265), el=(.75, -.65, -.3), floor=on_floor(), gear=FM)
 db_press('Dumbbell Single Arm Chest Press', CH + ' co.3', keys=[dict(hL=(.02, -.02, .64), el=(1, -.6, -.2)), dict(hL=(.235, -.12, .11), el=(.8, -.6, -.6))], held='L', floor={'uR': (.55, -1, .25), 'elR': (1, 0, -.4), 'ebR': 100, 'twR': 100}, armR='fk')
 db_press('Kettlebell Bench Press', CH, prop='kettlebell-rack', th=(-.8, .6, 0)); db_press('Kettlebell Incline Bench Press', INC, 30, prop='kettlebell-rack', th=(-.8, .6, 0), low=(.22, -.09, .11)); db_press('Kettlebell Floor Press', 'tr ch.9 fd.5', prop='kettlebell-rack', th=(-.8, .6, 0), low=(.20, -.12, .265), el=(.75, -.65, -.3), floor=on_floor(), gear=FM)

@@ -10,6 +10,7 @@ def c(u0=(.10, -1, .02), u1=(.10, -1, .14), e0=(.05, 0, -1), e1=(-.08, 0, -1), e
 def curl(name, m=BI, keys=None, base=SW, prop='bar-light', held=None, sec=3.2, times=REP, **kw): ex(name, m, keys or c(), sec, times, base, prop=prop, held=held, **{'rig': 'grip', **kw})
 U = (.03, -1, .02), (.03, -1, .13)
 curl('Barbell Curl', keys=c(*U, (0, 0, -1), (0, 0, -1), tw=(2, 2))); curl('Close-Grip Barbell Curl', keys=c(*U, (.24, 0, -1), (.24, 0, -1), tw=(2, 2))); curl('Wide-Grip Barbell Curl', keys=c(*U, (-.32, 0, -1), (-.32, 0, -1), tw=(2, 2))); curl('Reverse Grip Barbell Curl', 'fa bi.7', c(*U, (0, 0, -1), (0, 0, -1), tw=(176, 176), eb=(9, 122)))
+curl('EZ Bar Curl', keys=c((.05, -1, .02), (.03, -1, .13), (0, 0, -1), (0, 0, -1), tw=(14, 14)), prop='ez')
 curl('Barbell Drag Curl', keys=c((.06, -1, .0), (.10, -1, -.80), (0, 0, -1), (0, .2, -1), (14, 118), (2, 2)))
 two_ = dict(held='LR', prop='dumbbell'); HAM = dict(keys=c(tw=(88, 88)))
 curl('Dumbbell Hammer Curl', HM, **HAM, **two_); curl('Seated Dumbbell Curl', base=SEATB, root='fix', gear=bench_seat, keys=c((.16, -1, .0), (.12, -1, .12), tw=(70, 4)), **two_)
@@ -67,7 +68,7 @@ BK = lambda at, y=1.60: (lambda g: at(g, g.tower(g.at('hips')[2] - .95, y)))
 over('Cable Rope Overhead Tricep Extension', BK(ROPEP), base=dict(u=(-.06, 1, .34))); over('Cable Overhead Straight Bar Extensions', BK(straight), tw=172); over('Cable Overhead Tricep Press', BK(ROPEP, .30), base=dict(u=(-.06, 1, .20), lean=8), keys=[dict(eb=118), dict(eb=10)])
 SA = {**{k + 'L': v for k, v in OEB.items()}, 'uL': (.10, 1, .12), 'uR': HIPS['u'], 'elR': HIPS['el'], 'ebR': 92, 'twR': 120}
 over('Single-Arm Overhead Cable Extension', lambda g: (lambda p: g.cable(p, g.d_handle('L', p)))(g.tower(g.at('hips')[2] - .95, .30, x=-.2)), base={**SA, 'lean': 8}, keys=[dict(ebL=118), dict(ebL=8)], camera=(-1, .24, .5))
-over('Single-Arm Tricep Extension', None, base={**SW, **SA, 'lean': 0, 'uL': (.10, 1, .04)}, keys=[dict(ebL=124), dict(ebL=8)], prop='dumbbell', held='L', root='bal', camera=(-.8, .24, .8))
+over('Single-Arm Tricep Extension', None, base={**SW, **SA, 'lean': 0, 'uL': (.10, 1, .04)}, keys=[dict(ebL=124), dict(ebL=8)], prop='dumbbell', held='L', camera=(-.8, .24, .8))
 ex('Dumbbell Seated Overhead Tricep Extension', 'tr', [dict(h=(-.135, .22, -.25)), dict(h=(-.135, .46, -.25)), dict(h=(-.135, .62, .0)), dict(h=(-.135, .46, -.25))], 3.2, [0, .24, .5, .76], {**SITTING, 'hip': (0, .55, -.25), 'lean': -4, 'th': (-1, 0, 0), 'el': (.45, .5, 1)}, flow=True, prop='goblet-dumbbell', root='fix', arm='ik', rig='overhead', gear=lambda g: seat_back(g, high=.50), camera=(1, .24, .5))
 KB = {**SW, 'lean': 66, 'drop': .05, 'u': (.10, -1, -.10), 'el': (0, 0, -1), 'tw': 90}
 ex('Dumbbell Tricep Kickback', 'tr rd.3', [dict(eb=92), dict(eb=6)], 3.0, REP, KB, af='c', prop='dumbbell', held='LR', camera=(1, .24, .5)); ex('Band Tricep Kickbacks', 'tr rd.3', [dict(eb=92), dict(eb=6)], 3.0, REP, {**KB, 'fzR': .16, 'fzL': -.10}, af='c', root='high', rig='grip', gear=lambda g: [(g.wrap(V(0, .03, g.at('ankleR')[2] + .06), lambda i, k=k: g.grip(k, i), V(-1 if k == 'L' else 1, 0, .4)), g.handle(k)) for k in 'LR'], camera=(1, .24, .5))

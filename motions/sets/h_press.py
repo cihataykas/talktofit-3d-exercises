@@ -66,7 +66,7 @@ OHP = [dict(bar=(.03, .040), el=(.35, -1, .45)), dict(bar=(.60, -.02), el=(1, -.
 def bar_ohp(name, m=SP, base={}, keys=OHP, prop='bar', sec=3.4, gear=None, **kw): ex(name, m, keys, sec, REP, {**STAND, 'th': IN, 'gw': .152, **base}, prop=prop, **{'arm': 'bar', 'barf': 'front2', 'rig': 'overhead', 'gear': gear, 'load': .2, **kw})
 bar_ohp('Barbell Overhead Press')
 SITP = {**SITTING, 'hip': (0, .55, -.25), 'lean': -5}; PB = lambda g: seat_back(g, high=.60)
-bar_ohp('Seated Barbell Military Press', base=SITP, root='fix', gear=PB); bar_ohp('Z Press', SP + ' co.6', base=dict(hip=(0, .105, 0), lean=0, hf=90, kb=5, ha=14, ap=-8), root='fix', leg='fk', lf='w', gear=lambda g: g.mat(-.4, 1.1))
+bar_ohp('Seated Barbell Military Press', keys=[OHP[0], {**OHP[1], 'bar': (.60, -.10)}], base=SITP, root='fix', gear=PB); bar_ohp('Z Press', SP + ' co.6', base=dict(hip=(0, .105, 0), lean=0, hf=90, kb=5, ha=14, ap=-8), root='fix', leg='fk', lf='w', gear=lambda g: g.mat(-.4, 1.1))
 bar_ohp('Smith Machine Seated Overhead Press', base=SITP, root='fix', gear=lambda g: (PB(g), smith(g)), keys=[dict(bar=(.03, .055), el=(.35, -1, .45)), dict(bar=(.60, .055), el=(1, -.4, .3), sh=(-.004, .03, 0))], prop='bar-heavy')
 NECK = [dict(bar=(.02, -.005), el=(.6, -1, -.1)), dict(bar=(.62, .02), el=(1, -.4, .1), sh=(-.004, .03, 0))]
 bar_ohp('Behind-the-Neck Press', keys=NECK, base=dict(gw=.215), barf='back2'); bar_ohp('Bradford Press', keys=[dict(bar=(.03, .040), el=(.35, -1, .45)), dict(bar=(.36, -.04), el=(.8, -.8, .2)), dict(bar=(.06, -.215), el=(.8, -1, -.1)), dict(bar=(.36, -.09), el=(.8, -.8, .1))], base=dict(gw=.20), sec=1, prop='bar-light'); e_ = ALL[-1]; e_['seconds'] = 4.4; e_['spec'].update(times=[0, .25, .5, .75], flow=True)

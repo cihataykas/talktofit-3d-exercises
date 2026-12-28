@@ -297,6 +297,7 @@ Dumbbell Walking Lunges
 Dumbbell Windmill
 Dumbbell Wrist Curl
 Dumbbell Wrist Extension
+EZ Bar Curl
 EZ Bar Preacher Curl
 EZ Bar Reverse Preacher Curl
 EZ Bar Skullcrusher
@@ -655,6 +656,7 @@ Treadmill Run
 Tuck Jump
 Two Arm Kettlebell Military Press
 Underhand Barbell Row
+Upright Stationary Bike
 V-Up
 VersaClimber
 Vertical Jump

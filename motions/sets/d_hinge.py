@@ -16,13 +16,15 @@ pull('Sumo Deadlift', 'g ad.9 q.8 h.6 lb.55 fa.4', 40, .225, SUMO)
 def rdl(name, m, lean=66, drop=.055, base={}, top=TOP, sec=4.0, prop='bar-heavy', low={}, times=LOWER, **kw):
     ex(name, m, [top, dict(drop=drop, lean=lean, **low)], sec, times, {**FT, **base}, prop=prop, **{'arm': 'hang', 'load': .6, 'camera': (1, .22, .75), **kw})
 HM = 'h g.9 lb.65 ad.4 fa.35 ub.3'
-rdl('Barbell Romanian Deadlift', HM); rdl('Barbell Stiff Leg Deadlifts', HM, 82, .016); rdl('Hip Hinge Speed Romanian Deadlift', HM, 52, .05, sec=2.4, prop='bar-light', times=(.04, .56, .59, .90), load=.3)
-rdl('Deficit Barbell Romanian Deadlift', HM, 78, .055 - .1 / 1.82, dict(fy=.10), dict(drop=.004 - .1 / 1.82, lean=0), gear=stand_on(.10))
+AT_LEGS = dict(bz=-.30)      # the lats keep the bar at the legs, it does not hang straight down from the shoulders
+rdl('Barbell Romanian Deadlift', HM, low=AT_LEGS); rdl('Barbell Stiff Leg Deadlifts', HM, 82, .016, low=AT_LEGS); rdl('Hip Hinge Speed Romanian Deadlift', HM, 52, .05, sec=2.4, prop='bar-light', times=(.04, .56, .59, .90), load=.3)
+rdl('Deficit Barbell Romanian Deadlift', HM, 78, .055 - .1 / 1.82, dict(fy=.10), dict(drop=.004 - .1 / 1.82, lean=0), low=AT_LEGS, gear=stand_on(.10))
 rdl('Smith Machine Sumo Romanian Deadlift', 'g h.8 ad.8 lb.5', 58, .06, SUMO, gear=smith)
 D = dict(u=(.10, -1, .05), el=(.4, 0, -1), eb=5, tw=168); DEND = dict(u=(-.02, -1, .10))
-def dumb(name, m, *a, prop='dumbbell', base={}, top={}, low={}, **kw): rdl(name, m, *a, prop=prop, held='LR', base={**D, **base}, arm='fk', load=.3, top={**TOP, 'u': (.10, -1, .22), **top}, low=low, **kw)
-dumb('Dumbbell Stiff Leg Deadlift', HM, 80, .014); dumb('Deficit Dumbbell Romanian Deadlift', HM, 80, .055 - .1 / 1.82, base=dict(fy=.10), top=dict(drop=.004 - .1 / 1.82), gear=stand_on(.10))
-dumb('Kettlebell Romanian Deadlift', HM, 66, .055, prop='kettlebell', base=dict(eb=5))
+NEAR = lambda z: dict(u=(.10, -1, -z))      # the lats keep the weights at the legs, they do not hang straight down from the shoulders
+def dumb(name, m, *a, prop='dumbbell', base={}, top={}, low={}, **kw): rdl(name, m, *a, prop=prop, held='LR', base={**D, **base}, arm='fk', load=.3, top={**TOP, 'u': (.10, -1, .30), **top}, low=low, **kw)
+dumb('Dumbbell Stiff Leg Deadlift', HM, 80, .014, low=NEAR(.29)); dumb('Deficit Dumbbell Romanian Deadlift', HM, 80, .055 - .1 / 1.82, base=dict(fy=.10), top=dict(drop=.004 - .1 / 1.82), low=NEAR(.13), gear=stand_on(.10))
+dumb('Kettlebell Romanian Deadlift', HM, 66, .055, prop='kettlebell', base=dict(eb=5), top=dict(u=(.14, -1, .36)), low=dict(u=(.16, -1, -.13)))
 ex('Dumbbell Deadlift', MUSCLE, [dict(drop=.155, lean=60, nod=-6), TOP], 4.0, REP, {**FT, 'u': (.12, -1, .06), 'el': (.4, 0, -1), 'eb': 5, 'tw': 95}, prop='dumbbell', held='LR', load=.35)
 ex('Bodyweight Deadlift', HM, [{**TOP, **LOOSE}, dict(drop=.06, lean=66, u=(.10, -1, .1), eb=8, tw=100)], 3.8, LOWER, FT)
 ex('Dumbbell Cross Body Romanian Deadlift', HM + ' ob.4', [{**TOP, 'u': (.12, -1, .1)}, dict(drop=.055, lean=66, twist=-16, uL=(-.42, -1, .05))], 4.0, LOWER, {**FT, 'el': (.4, 0, -1), 'eb': 5, 'tw': 150}, prop='dumbbell', held='L', load=.2)
@@ -30,9 +32,9 @@ KICK = dict(fzL=-.22, fpL=42, fwL=.055, fwR=.055, knL=(.1, -.2, 1))
 dumb('Kickstand Dumbbell Romanian Deadlift', HM, 64, .06, base=KICK, stand='R')
 # on one leg
 ONEL = dict(fwR=.018, foR=3, knR=(.05, 0, 1)); SL = dict(legL='fk', lf='w', root='balx')
-def single(name, m, arms, dy=0, **kw): ex(name, m, [dict(drop=.006 - dy / 1.82, lean=2, hf=6, kb=54, ap=6), dict(drop=.045 - dy / 1.82, lean=74, hf=-72, kb=10, ap=20, pside=0)], 4.4, LOWER, {**ONEL, 'fyR': dy, **arms}, **{**SL, **kw}, camera=(1, .22, .6))
-single('Single Legged Romanian Deadlifts', HM + ' ab.4', dict(u=(.16, -1, .02), el=(.4, 0, -1), eb=8, tw=100)); single('Single-Leg Dumbbell Romanian Deadlift', HM + ' ab.4', D, prop='dumbbell', held='LR', load=.25)
-single('Single-Leg Dumbbell Romanian Deadlift (Deficit)', HM + ' ab.4', D, .12, prop='dumbbell', held='LR', load=.25, gear=lambda g: g.box([.018 * g.b.h, .06 * g.S, .02], [.30, .12 * g.S, .40], WOOD))
+def single(name, m, arms, dy=0, low={}, **kw): ex(name, m, [dict(drop=.006 - dy / 1.82, lean=2, hf=6, kb=62, ap=6), dict(drop=.045 - dy / 1.82, lean=74, hf=-72, kb=10, ap=20, pside=0, **low)], 4.4, LOWER, {**ONEL, 'fyR': dy, **arms}, **{**SL, **kw}, camera=(1, .22, .6))
+single('Single Legged Romanian Deadlifts', HM + ' ab.4', dict(u=(.16, -1, .02), el=(.4, 0, -1), eb=8, tw=100)); single('Single-Leg Dumbbell Romanian Deadlift', HM + ' ab.4', D, low=NEAR(.18), prop='dumbbell', held='LR', load=.25)
+single('Single-Leg Dumbbell Romanian Deadlift (Deficit)', HM + ' ab.4', D, .12, NEAR(.18), prop='dumbbell', held='LR', load=.25, gear=lambda g: g.box([.018 * g.b.h, .06 * g.S, .02], [.30, .12 * g.S, .40], WOOD))
 # rounding the back on purpose
 def jeff(name, prop, dy=.30, **kw): ex(name, 'lb h.8 g.4 co.4', [dict(drop=.002 - dy / 1.82, lean=0, bend=0), dict(drop=.006 - dy / 1.82, lean=16, bend=44, nod=34), dict(drop=.012 - dy / 1.82, lean=74, bend=44, nod=26)], 6.4, [(0, 0), (.04, 0), (.24, 1), (.50, 2), (.56, 2), (.78, 1), (.97, 0), (1, 0)], {**FT, 'fw': .055, 'fy': dy, **kw.pop('base', {})}, prop=prop, camera=(1, .22, .5), gear=(lambda g: g.box([0, dy * g.S / 2, .02], [.55, dy * g.S, .42], WOOD, .015)) if dy else None, **kw)
 jeff('Barbell Spinal Jefferson Curl', 'bar-light', arm='hang', load=.2); jeff('Bodyweight Spinal Jefferson Curl', None, base=dict(u=(.10, -1, .12), el=(.4, 0, -1), eb=6, tw=120)); jeff('Dumbbell Spinal Jefferson Curl', 'dumbbell', held='LR', base=dict(u=(.10, -1, .14), el=(.4, 0, -1), eb=6, tw=150)); jeff('Kettlebell Spinal Jefferson Curl', 'goblet-kettlebell', arm='ik', base=dict(h=(-.135, -.62, .10), th=(-1, 0, 0), el=(.5, 0, -1)), load=.15)
@@ -79,14 +81,18 @@ rdl('Lever Romanian Deadlift Plate Loaded', HM, prop=None, rig='grip', gear=leve
 # --- bridges
 def on_hips(g, w=.40): g.rod(lambda i: g.bars[i] - V(w / 2, 0, 0), lambda i: g.bars[i] + V(w / 2, 0, 0), .045, PAD)
 FLOORB = {**BRIDGE}; HB = dict(bar=(0, 0), gw=.17, th=(-1, 0, 0), el=(1, -.4, -.3))
-def bridge(name, m, base={}, t=27, lo=0, sec=3.2, mat=True, gear=None, keys=None, **kw): ex(name, m, keys or [up_(lo), up_(t)], sec, REP, {**FLOORB, **base}, gear=lambda g: (g.mat(-1.45, .15) if mat else 0, gear(g) if gear else 0), **{**ONBACK, **kw})
+def down_(t, **m): return up_(t, u=(.30, -.123 + .0012 * t, 1), **m)       # with the palms flat on the floor
+PALMS = dict(el=(1, 0, -.1), eb=8, tw=80)
+def bridge(name, m, base={}, t=27, lo=-4.8, sec=3.2, mat=True, gear=None, keys=None, **kw):
+    if 'arm' not in kw: base, kw = {**PALMS, **base}, {'rig': 'palm-flat', **kw}
+    ex(name, m, keys or [down_(lo), down_(t)], sec, REP, {**FLOORB, **base}, gear=lambda g: (g.mat(-1.45, .15) if mat else 0, gear(g) if gear else 0), **{**ONBACK, **kw})
 GM = 'g h.7 q.3 co.3'
 bridge('Glute Bridge', GM); bridge('Barbell Glute Bridge', GM, HB, prop='bar-heavy', arm='bar', barf='hips', gear=on_hips)
 def knee_band(g): g.loop('thigh', .84, .05)
 bridge('Band Glute Bridge', GM + ' ab.6', dict(kn=(.2, 1, 0), fw=.075), gear=knee_band)
 bridge('Frog Pump', 'g ab.4 ad.4', dict(fw=.022, fo=62, kn=(1, .62, .0), pin=(0, .042, -.86)), t=22, sec=2.6)
 SLB = dict(legL='fk', lf='w')
-bridge('Single Leg Glute Bridge', 'g h.8 co.4 ab.3', dict(fwR=.03), keys=[up_(0, hf=140, kb=8), up_(27, hf=118, kb=6)], **SLB)
+bridge('Single Leg Glute Bridge', 'g h.8 co.4 ab.3', dict(fwR=.03), keys=[down_(-4.8, hf=140, kb=8), down_(27, hf=118, kb=6)], **SLB)
 def bench_across(g, w=1.1):
     y = g.at('waist')[1] * 0 + BENCH * g.S; z = PZ * g.S - .18; g.slab([0, y, z], UP_, (w, .34, .10)); 
     for s in (-1, 1): g.beam([s * w * .36, 0, z], [s * w * .36, y - .09, z], .05); g.box([s * w * .36, .02, z], [.05, .04, .44])
@@ -96,13 +102,14 @@ def th(t, **m): return dict(lean=-90 - t, bend=max(0, -t * .10), nod=max(6, 12 -
 def thrust(name, m, base={}, lo=-34, hi=0, keys=None, gear=None, sec=3.4, **kw): ex(name, m, keys or [th(lo), th(hi)], sec, REP, {**TH, **base}, gear=lambda g: (bench_across(g), gear(g) if gear else 0), **{**ONBACK, 'camera': (1, .22, .55), **kw})
 thrust('Barbell Hip Thrust', GM, HB, prop='bar-heavy', arm='bar', barf='hips', gear=on_hips); thrust('B-Stance Hip Thrust', GM, {**HB, 'fzL': .16, 'fpL': -22}, prop='bar', arm='bar', barf='hips', gear=on_hips)
 ACROSS = dict(u=(.95, -.12, -.20), el=(.2, -1, .2), eb=70, tw=90)
-thrust('Single-Leg Hip Thrust', 'g h.8 co.4', {**ACROSS, 'fwR': .03}, keys=[th(-32, hf=126, kb=86), th(0, hf=96, kb=84)], af='c', **SLB)
+ONE_UP = [th(-32, hf=108, kb=28), th(0, hf=99, kb=28)]      # the free leg stays up, well clear of the floor
+thrust('Single-Leg Hip Thrust', 'g h.8 co.4', {**ACROSS, 'fwR': .03}, keys=ONE_UP, af='c', **SLB)
 LAP = dict(th=(0, 1, 0), el=(1, .2, -.4), h=(.055, .165, .03))
 def lap_db(prop='goblet-dumbbell'): return dict(prop=prop, arm='ik', hand='hip')
 LAPS = ('pelvis', 'thighL', 'thighR', 'chest')
 def flat_db(g, z=.03): c = g.lay(lambda i: g.at('hips', i) + V(0, .10, z), UP_, LAPS, .16, .075, press=.012); g.rod(lambda i: c(i) - V(.075, 0, 0), lambda i: c(i) + V(.075, 0, 0), .017); [g.move(0, .15, .15, RUBBER, lambda i, s=s: c(i) + V(s * .07, 0, 0), lambda i, s=s: c(i) + V(s * .16, 0, 0)) for s in (-1, 1)]
 LAPD = dict(th=(-1, 0, 0), el=(1, -.4, -.2), h=(.21, .165, .02)); ID = dict(arm='ik', hand='hip', rig='grip')
-thrust('Dumbbell Single Leg Hip Thrust', 'g h.8 co.4', {**LAPD, 'fwR': .03}, keys=[th(-32, hf=126, kb=86), th(0, hf=96, kb=84)], gear=flat_db, **SLB, **ID)
+thrust('Dumbbell Single Leg Hip Thrust', 'g h.8 co.4', {**LAPD, 'fwR': .03}, keys=ONE_UP, gear=flat_db, **SLB, **ID)
 def kb_lap(g): c = lambda i: g.mid(i) * V(0, 1, 1); g.move(2, .19, .19, 0x3A3F45, lambda i: c(i) - V(0, .06, 0), lambda i: c(i) + V(0, .13, 0)); g.rod(lambda i: c(i) + V(-.055, .02, -.13), lambda i: c(i) + V(.055, .02, -.13), .016, 0x3A3F45)
 thrust('Kettlebell Hip Thrust', GM, {**LAPD, 'h': (.10, .155, .03)}, gear=kb_lap, **ID)
 def feet_box(h, z=.10):
