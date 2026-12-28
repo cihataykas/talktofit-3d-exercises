@@ -8,7 +8,7 @@ def roman(a, w=.40):
     """Bench that holds the thighs and the ankles. a: how far the legs point down."""
     t = V(0, -np.sin(np.radians(a)), -np.cos(np.radians(a))); n = V(0, np.cos(np.radians(a)), -np.sin(np.radians(a)))
     def g_(g):
-        c = g.pad(('thigh', 'pelvis'), n, (w, .30, .09), centre=g.at('hips') + t * .17); r = g.roller(.86, -.085, 'LR')(0); s = (g.sole('L', 0) + g.sole('R', 0)) / 2 * V(0, 1, 1); g.slab(s, -t if a > 20 else n * .0 - t, (.46, .26, .03), FRAME, .008)
+        c = g.pad(('thigh',), n, (w, .30, .09), centre=g.at('hips') + t * .21); r = g.roller(.86, -.085, 'LR')(0); s = (g.sole('L', 0) + g.sole('R', 0)) / 2 * V(0, 1, 1); g.slab(s, -t if a > 20 else n * .0 - t, (.46, .26, .03), FRAME, .008)
         e = c - n * .13; f = e + t * (.78 * g.S); g.beam(e - t * .10, f, .06); g.beam([0, .03, e[2] + .02], e, .06); g.beam([0, .03, f[2]], f, .06); g.beam([0, .03, f[2]], [0, .03, e[2] + .02], .06); g.box([0, .03, e[2] + .02], [.62, .05, .07]); g.box([0, .03, f[2]], [.62, .05, .07])
         for x in (-1, 1): g.beam(V(x * .24, *r[1:]), V(x * .24, *(f - t * .02)[1:]), .035)
         g.tube(V(-.24, *(f - t * .02)[1:]), V(.24, *(f - t * .02)[1:]), .02, FRAME)

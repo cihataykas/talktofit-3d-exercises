@@ -1,7 +1,7 @@
 """Rows and face pulls."""
 from lib import *
 import numpy as np
-from sets.a_squat import smith, UP_, SIDES_
+from sets.a_squat import smith, UP_, SIDES_, RAIL
 from sets.h_press import SPLIT, REST, under, one
 from sets.i_raise import SW, SEATB, bench_seat, one_arm, prone_incline, PRONEI, PIK
 from sets.g_push import plank
@@ -15,13 +15,16 @@ BO = dict(fw=.085, fo=10, drop=.060, nod=-10)
 def brow(name, m=RM, lean=52, top=(-.30, .165), gw=.165, th=OV, el=(.45, -.1, -1), base={}, prop='bar', sec=3.2, times=REP, low=None, up={}, **kw):
     _, y, z = down(lean, .64); ex(name, m, [dict(bar=low or (y, z)), dict(bar=top, **up)], sec, times, {**BO, 'lean': lean, 'gw': gw, 'th': th, 'el': el, **base}, prop=prop, **{'arm': 'bar', 'barf': 'press', 'af': 'c', 'load': .4, 'camera': cam, **kw})
 brow('Barbell Bent Over Row'); brow('Barbell Bent Over Row - Overhand', 'ub rd.8 la.8 bi.5 tp.6 lb.4', lean=60, gw=.20, top=(-.24, .170), el=(.75, -.1, -1)); brow('Underhand Barbell Row', 'la ub.9 bi.8 rd.5 lb.4', gw=.145, th=UN, el=(.12, -.2, -1), top=(-.31, .170)); brow('Yates Row', 'la ub.9 bi.8 tp.6 lb.4', lean=34, gw=.145, th=UN, el=(.12, -.2, -1), top=(-.37, .150))
-brow('Barbell Rear Delt Row', 'rd ub.9 tp.5 bi.4 lb.4', lean=68, gw=.235, top=(-.10, .175), el=(1, .02, -.8)); brow('Smith Machine Bent-Over Row', lean=52, gear=smith, zpin='hands', root='high', prop='bar-heavy')
+brow('Barbell Rear Delt Row', 'rd ub.9 tp.5 bi.4 lb.4', lean=68, gw=.235, top=(-.10, .175), el=(1, .02, -.8))
+# on the rails of the machine the bar has one way up. It is given in the room, so the body stands still and only the arms work
+ON_RAIL = lambda y: dict(bar=(y, -.063 + RAIL * (y - .598)))
+ex('Smith Machine Bent-Over Row', RM, [ON_RAIL(.598), {}], 3.2, REP, {**BO, 'lean': 56, 'drop': .035, 'hip': (0, 0, -.36), 'fz': -.10, 'gw': .165, 'th': OV, 'el': (.45, -.1, -1)}, prop='bar-heavy', arm='bar', barf='w', af='c', root='high', own=lambda S: ON_RAIL(.867 + .45 * (1 - S)), gear=smith, camera=cam)
 def pendlay(t): return [(0, 0), (.08, 0), (.36, 1), (.42, 1), (.80, 0), (1, 0)]
 ex('Pendlay Row', RM, [dict(lean=80, drop=.105, bar=down(80, .64)[1:]), dict(lean=78, drop=.105, bar=(-.22, .170))], 3.0, pendlay(0), {**BO, 'gw': .185, 'th': OV, 'el': (.7, -.1, -1)}, prop='bar', arm='bar', barf='press', af='c', load=.4, fit={0: ('hands', .225)}, camera=cam)
 # --- dumbbells and kettlebells, both hands
 NT = lambda lean: (0, np.sin(np.radians(lean)), np.cos(np.radians(lean)))
-def drow(name, m=RM, lean=56, top=(.05, -.30, .06), el=(.22, -.1, -1), base={}, prop='dumbbell', held='LR', th=None, **kw): ex(name, m, [dict(h=down(lean)), dict(h=top)], 3.2, REP, {**BO, 'lean': lean, 'th': th or NT(lean), 'el': el, **base}, prop=prop, held=held, **{'arm': 'ik', 'af': 'c', 'load': .25, 'camera': cam, **kw})
-drow('Dumbbell Row Bilateral'); drow('Kettlebell Row', prop='kettlebell', top=(.13, -.20, .12))
+def drow(name, m=RM, lean=56, out=.13, top=(.11, -.30, .06), el=(.22, -.1, -1), base={}, prop='dumbbell', held='LR', th=None, **kw): ex(name, m, [dict(h=down(lean, out=out)), dict(h=top)], 3.2, REP, {**BO, 'lean': lean, 'hip': (0, 0, -.225), 'th': th or NT(lean), 'el': el, **base}, prop=prop, held=held, **{'arm': 'ik', 'af': 'c', 'root': 'high', 'camera': cam, **kw})
+drow('Dumbbell Row Bilateral'); drow('Kettlebell Row', prop='kettlebell', out=.02, top=(.13, -.20, .12))
 ex('Backpack Row', RM, [dict(h=(-.135, *down(56, .60)[1:])), dict(h=(-.135, -.30, .20))], 3.2, REP, {**BO, 'lean': 56, 'th': OV, 'el': (.7, -.1, -1)}, prop='backpack', arm='ik', af='c', load=.2, camera=cam)
 def band_feet(g): [(g.wrap(g.underfoot(k), lambda i, k=k: g.grip(k, i), V(s, 0, .25)), g.handle(k)) for s, k in SIDES_]
 drow('Band Row', prop=None, held=None, gear=band_feet, rig='grip', load=0)
@@ -86,8 +89,8 @@ def door(g):
     for k in 'LR': g.stretch(V(0, h[1] + .05, z), lambda i, k=k: g.grip(k, i), .05, 0xC9CED1); g.stretch(lambda i, k=k: g.grip(k, i), lambda i, k=k: g.grip(k, i) - V(0, .22, -.02), .05, 0xC9CED1)
 ex('Towel Doorframe Row', 'ub la.8 bi.7 rd.5 fa.5', [dict(lean=-30, h=(-.10, -.02, .62)), dict(lean=-11, h=(-.08, -.22, .20))], 3.2, REP, {'pin': (0, .075, .10), 'hf': 0, 'kb': 6, 'ha': 3, 'ap': 0, 'th': (0, 1, 0), 'el': (.4, -.6, -1)}, arm='ik', af='w', root='pin', at='feet', leg='fk', rig='grip', gear=door, camera=(1, .22, .5))
 # --- renegade row
-A, BACK, L = plank(.27, 0, .572); Z0 = -BACK - L
-ex('Kettlebell Renegade Rows', 'ub la.9 co.9 tr.4 bi.5 rd.5', [dict(h=(.15, .305, 0)), dict(hL=(.20, .63, -.33), hR=(.15, .305, 0), twist=-7, pin=(.035, 0, Z0)), dict(hR=(.20, .63, -.33), hL=(.15, .305, 0), twist=7, pin=(-.035, 0, Z0))], 5.0, ALT, {'lean': 90 - A, 'ap': A - 24, 'pin': (0, 0, Z0), 'th': (0, 0, 1), 'el': (.3, .4, -1), 'kb': 3, 'ha': 9, 'nod': -10}, root='pin', at='tips', leg='fk', arm='ik', hand='w', prop='kettlebell', held='LR', camera=(.9, .25, .7))
+A, _, L = plank(.235, 0, .612, share=0)      # straight arms, with the shoulders over the kettlebells
+ex('Kettlebell Renegade Rows', 'ub la.9 co.9 tr.4 bi.5 rd.5', [dict(), dict(hL=(.20, .63, -.17), twist=-7), dict(hR=(.20, .63, -.17), twist=7)], 5.0, ALT, {'lean': 90 - A, 'ap': A - 24, 'pin': (0, 0, .075 - L), 'th': (0, 0, 1), 'el': (.3, .4, -1), 'kb': 3, 'ha': 9, 'nod': -10}, own=lambda S: dict(h=(.15, .270 / S, 0)), root='pin', at='tips', leg='fk', arm='ik', hand='w', prop='kettlebell', held='LR', camera=(.9, .25, .7))
 # --- cables, sitting
 SR = dict(hip=(0, .44, 0), fw=.075, fo=5, fy=.12, fz=.86, fp=-24, kn=(.12, 1, .3))
 def row_bench(y=.62, dx=0, at=None):
