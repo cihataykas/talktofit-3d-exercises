@@ -1,4 +1,6 @@
 import { ExercisePlayer, type Mistake, type Sex } from './player'
+import { picker } from './picker'
+import { canDo, gearPicker, type Gear } from './gear'
 
 interface Exercise {
   id: string
@@ -13,7 +15,6 @@ interface Exercise {
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const time = $<HTMLInputElement>('time')
 const search = $<HTMLInputElement>('search')
-const filter = $<HTMLSelectElement>('muscle')
 const message = $('message')
 
 let exercises: Exercise[] = []
@@ -21,8 +22,11 @@ let shown: Exercise[] = []
 let current: Exercise | undefined
 let sex: Sex = 'male'
 let muscle = 0
+/** The muscles chosen in the picker. None means all. */
+let wanted = new Set<string>()
 let mistake: Mistake | null = null
 let wrong = false
+let gear: Gear = { on: false, have: [] }
 
 const player = new ExercisePlayer($<HTMLCanvasElement>('stage'), {
   data: import.meta.env.BASE_URL,
@@ -115,15 +119,18 @@ function mark() {
 function list() {
   const words = search.value.toLowerCase().split(/\s+/)
   shown = exercises.filter(
-    (e) => words.every((w) => e.name.toLowerCase().includes(w)) && (!filter.value || e.muscles.some((m) => m.name === filter.value)),
+    (e) => canDo(e.id, gear) && words.every((w) => e.name.toLowerCase().includes(w)) && [...wanted].every((name) => e.muscles.some((m) => m.name === name)),
   )
-  // With a muscle chosen, the exercises that work it hardest come first. Equal shares keep their order.
-  if (filter.value) {
+  // With muscles chosen, the exercises that work them hardest come first. Equal ones keep their order.
+  if (wanted.size) {
     // A few exercises name a muscle twice: the higher share counts.
-    const share = (e: Exercise) => Math.max(...e.muscles.filter((m) => m.name === filter.value).map((m) => m.share))
-    shown.sort((a, b) => share(b) - share(a))
+    const score = (e: Exercise) => [...wanted].reduce((sum, name) => sum + Math.max(0, ...e.muscles.filter((m) => m.name === name).map((m) => m.share)), 0)
+    shown.sort((a, b) => score(b) - score(a))
   }
-  $('count').textContent = shown.length === 1 ? '1 exercise' : `${shown.length} exercises`
+  // Say when the gear filter hides exercises, so that a low number is no surprise.
+  const of = gear.on ? ` of ${exercises.length}` : ''
+  $('count').textContent = `${shown.length}${of} ${shown.length === 1 && !of ? 'exercise' : 'exercises'}${gear.on ? ' · My gear is on' : ''}`
+  if (!shown.length && wanted.size > 1) $('count').textContent += '. No exercise works all of these, so remove a muscle.'
   $('list').replaceChildren(
     ...shown.map((e) => {
       const item = document.createElement('li')
@@ -140,6 +147,9 @@ function list() {
       return item
     }),
   )
+  // The picker says how many are left, as every further muscle takes some away.
+  const done = $('body').querySelector('[data-close]')
+  if (done) done.textContent = `Show ${shown.length} ${shown.length === 1 ? 'exercise' : 'exercises'}`
   mark()
 }
 
@@ -165,11 +175,6 @@ time.oninput = () => {
 }
 $<HTMLSelectElement>('speed').onchange = (e) => (player.speed = Number((e.target as HTMLSelectElement).value))
 search.oninput = list
-filter.onchange = () => {
-  list()
-  // Show the top of the new order, not the place of the open exercise.
-  $('list').scrollTop = 0
-}
 for (const b of document.querySelectorAll<HTMLElement>('[data-sex]')) {
   b.onclick = () => (location.hash = `${current?.id}/${b.dataset.sex}`)
 }
@@ -194,8 +199,34 @@ fetch(`${import.meta.env.BASE_URL}catalog.json`)
   .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
   .then((all: Exercise[]) => {
     exercises = all
-    for (const name of [...new Set(all.flatMap((e) => e.muscles.map((m) => m.name)))].sort()) filter.add(new Option(name))
-    list()
+    const works = (name: string) => all.filter((e) => canDo(e.id, gear) && e.muscles.some((m) => m.name === name)).length
+    gearPicker($<HTMLDialogElement>('owned'), (next) => {
+      gear = next
+      $('gear').textContent = gear.on ? `My gear (${gear.have.length})` : 'My gear'
+      list()
+      // The numbers in the muscle picker follow the gear.
+      for (const b of $('body').querySelectorAll<HTMLElement>('.groups button')) b.querySelector('small')!.textContent = String(works(b.dataset.muscle!))
+    })
+    $('gear').onclick = () => $<HTMLDialogElement>('owned').showModal()
+    let changed = false
+    picker(
+      $<HTMLDialogElement>('body'),
+      works,
+      (chosen) => {
+        wanted = chosen
+        changed = true
+        search.value = ''
+        $('pick').textContent = !chosen.size ? 'Pick muscles on the body' : chosen.size > 2 ? `${chosen.size} muscles chosen` : [...chosen].join(', ')
+        list()
+        $('list').scrollTop = 0
+      },
+      () => {
+        // With the gear filter on, the chosen muscles may have no exercise left.
+        if (changed && shown.length) go(shown[0].id)
+        changed = false
+      },
+    )
+    $('pick').onclick = () => $<HTMLDialogElement>('body').showModal()
     return open()
   })
   .catch((error) => {
