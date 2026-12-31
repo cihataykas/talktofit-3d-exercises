@@ -52,7 +52,7 @@ player.compare(null)                                   // back to the whole body
 
 The numbers in `load` are the `share` of each muscle in [`catalog.json`](data/catalog.json).
 
-The arrows are worked out from the two forms, so every exercise has them. `new ExercisePlayer(canvas, { data, arrows: false })` leaves them out.
+The arrows are worked out from the two forms, so every exercise has them. `new ExercisePlayer(canvas, { data, arrows: false })` leaves them out, and `player.arrows = true` or `false` changes it at any time. `player.setArrowStyle({ color: '#ff8a00', edge: '#000', opacity: 0.9 })` gives them another look; `arrowStyle` in the options does the same from the start.
 
 ## Use it in an iPhone app
 

@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
+import * as THREE from 'three'
 import { expect, it } from 'vitest'
+import { Arrow, single } from '../src/player/arrow'
 import { Asset, readClip, type RigHeader } from '../src/player/asset'
 import { measure } from '../src/player/measure'
 import { Skin } from '../src/player/skin'
@@ -55,4 +57,29 @@ it('turns smoothly and never points against the name of the mistake', { timeout:
     }
   }
   expect(problems).toEqual([])
+})
+
+it('keeps one of two arrows on top of each other, and never hides the only one', () => {
+  const arrow = (x: number, way: number) =>
+    new Arrow({ to: Array(30).fill([x, 1, 0]), way: Array(30).fill([0, way, 0]), size: 0.1, bend: [0, 0, 0.01] }, 2)
+  const seen = (ways: [number, number], look: THREE.Vector3) => {
+    const pair = [arrow(-0.2, ways[0]), arrow(0.2, ways[1])]
+    for (const a of pair) a.follow(0, 1)
+    single(pair, look)
+    return pair.map((a) => a.group.visible)
+  }
+  const [front, side] = [new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)]
+  expect(seen([0.1, 0.1], front)).toEqual([true, true])
+  expect(seen([0.1, 0.1], side)).toEqual([false, true])
+  // The near one has faded out: the far one stays.
+  expect(seen([0.1, 0], side)).toEqual([true, false])
+})
+
+it('takes another look, also after it was made', () => {
+  const move = { to: Array(30).fill([0, 1, 0]), way: Array(30).fill([0, 0.1, 0]), size: 0.1, bend: [0, 0, 0.01] }
+  const colors = (a: Arrow) => a.group.children.map((mesh) => ((mesh as THREE.Mesh).material as THREE.MeshBasicMaterial).color.getHex())
+  const arrow = new Arrow(move, 2)
+  expect(colors(arrow)).toEqual([0x201a00, 0xffe500])
+  arrow.dress({ color: '#ff8a00', edge: '#000000', opacity: 1 })
+  expect(colors(arrow)).toEqual([0x000000, 0xff8a00])
 })

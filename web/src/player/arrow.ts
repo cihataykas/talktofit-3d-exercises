@@ -3,8 +3,15 @@ import type { Move } from './measure'
 
 const STEPS = 22
 const ROUND = 5
-const YELLOW = 0xffe500
-const EDGE = 0x201a00
+
+export interface ArrowStyle {
+  color: THREE.ColorRepresentation
+  /** The thin line around it. */
+  edge: THREE.ColorRepresentation
+  /** How strongly it covers the body, from 0 to 1. */
+  opacity: number
+}
+export const ARROW: ArrowStyle = { color: 0xffe500, edge: 0x201a00, opacity: 0.82 }
 
 /**
  * A curved arrow from the wrong place to the right one. It is flat, always faces the camera, and
@@ -24,12 +31,22 @@ export class Arrow {
   constructor(
     private readonly move: Move,
     readonly height: number,
+    private style: ArrowStyle = ARROW,
   ) {
     this.long = Math.min(0.4 * height, Math.max(0.22 * height, move.size))
     this.bulge = new THREE.Vector3().fromArray(move.bend)
     this.bow = Math.min(0.3, Math.max(0.13, this.bulge.length() / move.size))
     this.head = 0.07 * height
-    this.group.add(this.layer(0.0045 * height, EDGE, 0.45, 20), this.layer(0, YELLOW, 0.82, 21))
+    this.group.add(this.layer(0.0045 * height, 20), this.layer(0, 21))
+    this.dress(style)
+  }
+
+  /** Changes how it looks. */
+  dress(style: ArrowStyle) {
+    this.style = style
+    const [edge, face] = (this.group.children as THREE.Mesh[]).map((mesh) => mesh.material as THREE.MeshBasicMaterial)
+    edge.color.set(style.edge)
+    face.color.set(style.color)
   }
 
   /** `at` is the moment of the movement and `grown` how much of the arrow is out, both from 0 to 1. */
@@ -57,7 +74,7 @@ export class Arrow {
     }
   }
 
-  private layer(edge: number, color: number, strength: number, order: number) {
+  private layer(edge: number, order: number) {
     const hub = 2 * (STEPS + 1)
     const around = 3 * (ROUND + 1)
     const geometry = new THREE.BufferGeometry()
@@ -70,7 +87,7 @@ export class Arrow {
     for (let i = 0; i < 2 * STEPS; i += 2) faces.push(i, i + 1, i + 2, i + 1, i + 3, i + 2)
     for (let i = 0; i < around; i++) faces.push(hub, hub + 1 + i, hub + 1 + ((i + 1) % around))
     geometry.setIndex(faces)
-    const material = new THREE.MeshBasicMaterial({ color, vertexColors: true, side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false })
+    const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false })
     const mesh = new THREE.Mesh(geometry, material)
     mesh.userData.edge = edge
     mesh.renderOrder = order
@@ -80,6 +97,8 @@ export class Arrow {
       const look = camera.position.clone().sub(this.tail).normalize()
       // Seen from its end it would be a stub, so it fades out there too.
       const side = Math.sqrt(Math.max(0, 1 - look.dot(this.axis) ** 2))
+      // The line around it is about half as strong.
+      const strength = this.style.opacity * (edge ? 0.55 : 1)
       material.opacity = this.clear * strength * THREE.MathUtils.clamp((side - 0.3) / 0.25, 0, 1)
       const z = look.projectOnPlane(this.axis).normalize()
       const y = z.clone().cross(this.axis)
@@ -126,4 +145,12 @@ export class Arrow {
     })
     at.needsUpdate = true
   }
+}
+
+/** Seen from the side, left and right fall on top of each other: one is enough. `look` goes from the body to the camera. */
+export function single(arrows: Arrow[], look: THREE.Vector3) {
+  const [a, b] = arrows.filter((arrow) => arrow.group.visible)
+  if (!a || !b || a.tail.clone().sub(b.tail).projectOnPlane(look).length() > 0.09 * a.height) return
+  const behind = a.tail.dot(look) < b.tail.dot(look) ? a : b
+  behind.group.visible = false
 }

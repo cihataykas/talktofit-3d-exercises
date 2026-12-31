@@ -1,11 +1,12 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { Arrow } from './arrow'
+import { ARROW, Arrow, single, type ArrowStyle } from './arrow'
 import { Library, type Asset, type Framing, type Header, type RigHeader, type Sex } from './asset'
 import { measure } from './measure'
 import { paintMuscles, paintSpot } from './paint'
 import { Skin, type Weights } from './skin'
 
+export type { ArrowStyle } from './arrow'
 export { Library, readClip } from './asset'
 export type { ClipHeader, Framing, Header, RigHeader, Sex } from './asset'
 export { Skin } from './skin'
@@ -26,8 +27,10 @@ export interface PlayerOptions {
   /** Colour of the working muscles. */
   accent?: THREE.ColorRepresentation
   background?: THREE.ColorRepresentation | null
-  /** Arrows from the wrong place to the right one while a mistake is compared. On unless false. */
+  /** Arrows from the wrong place to the right one while a mistake is compared. On unless false. `player.arrows` changes it later. */
   arrows?: boolean
+  /** Colours of the arrows. What is left out stays yellow with a dark line. */
+  arrowStyle?: Partial<ArrowStyle>
   onFrame?: (frame: number) => void
   /** A click on the body: 1 is the first muscle, 0 is none. */
   onMuscle?: (muscle: number) => void
@@ -87,7 +90,9 @@ export class ExercisePlayer {
   private muscle = 0
   private mistake: Mistake | null = null
   private wrong = false
-  private arrows: Arrow[] = []
+  private pointers: Arrow[] = []
+  private pointing: boolean
+  private arrowStyle: ArrowStyle
   speed = 1
 
   constructor(
@@ -95,6 +100,8 @@ export class ExercisePlayer {
     private readonly options: PlayerOptions,
   ) {
     this.library = new Library(options.data.replace(/\/$/, ''))
+    this.pointing = options.arrows !== false
+    this.arrowStyle = { ...ARROW, ...options.arrowStyle }
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio))
     this.setColors(options.accent ?? 0xff5a4e, options.background ?? null)
@@ -123,6 +130,19 @@ export class ExercisePlayer {
 
   get playing() {
     return this.running
+  }
+
+  /** Turns the arrows on or off, also while a mistake is on the screen. */
+  get arrows() {
+    return this.pointing
+  }
+
+  set arrows(on: boolean) {
+    if (on === this.pointing) return
+    this.pointing = on
+    // Once measured they are only hidden, so they come back at once.
+    if (on && !this.pointers.length) void this.point(this.mistake)
+    this.wake()
   }
 
   get frame() {
@@ -215,7 +235,6 @@ export class ExercisePlayer {
 
   pause() {
     this.running = false
-    this.aim()
     this.wake()
   }
 
@@ -266,6 +285,13 @@ export class ExercisePlayer {
     this.wake()
   }
 
+  /** Changes the look of the arrows, also of those on the screen. What is left out goes back to the normal look. */
+  setArrowStyle(style: Partial<ArrowStyle> = {}) {
+    this.arrowStyle = { ...ARROW, ...style }
+    for (const arrow of this.pointers) arrow.dress(this.arrowStyle)
+    this.wake()
+  }
+
   dispose() {
     this.request?.abort()
     cancelAnimationFrame(this.raf)
@@ -278,34 +304,30 @@ export class ExercisePlayer {
 
   /** Puts the arrows of a mistake in the scene, once they are measured. */
   private async point(mistake: Mistake | null) {
-    for (const arrow of this.arrows) {
+    for (const arrow of this.pointers) {
       this.scene.remove(arrow.group)
       arrow.dispose()
     }
-    this.arrows = []
+    this.pointers = []
     const loaded = this.loaded
-    if (!mistake || !loaded || this.options.arrows === false || mistake.id === 'tempo') return
+    if (!mistake || !loaded || !this.pointing || mistake.id === 'tempo') return
     const { clip } = loaded.skin
     const moves = await measure(new Skin(clip, loaded.bones), mistake)
-    if (this.loaded !== loaded || this.mistake?.id !== mistake.id || this.arrows.length) return
+    if (this.loaded !== loaded || this.mistake?.id !== mistake.id || this.pointers.length) return
     const { height } = clip.header.guides?.[mistake.id] ?? clip.header.camera
-    this.arrows = moves.map((move) => new Arrow(move, height))
-    for (const arrow of this.arrows) this.scene.add(arrow.group)
-    this.aim()
+    this.pointers = moves.map((move) => new Arrow(move, height, this.arrowStyle))
+    for (const arrow of this.pointers) this.scene.add(arrow.group)
     this.wake()
   }
 
   /** Moves the arrows along with the body. In the wrong form they grow towards the right one. */
   private aim() {
     const t = this.wrong && this.running && !still() ? Math.min(1, ((this.clock / this.fps) % 1.4) / 0.8) : 1
-    for (const arrow of this.arrows) arrow.follow(this.frame / this.frames, 1 - (1 - t) ** 3)
-    if (this.arrows.length < 2) return
-    // From the side, left and right fall on top of each other: one is enough.
-    const [a, b] = this.arrows
-    const look = this.camera.position.clone().sub(this.controls.target).normalize()
-    if (a.tail.clone().sub(b.tail).projectOnPlane(look).length() > 0.09 * a.height) return
-    const behind = a.tail.dot(look) < b.tail.dot(look) ? a : b
-    behind.group.visible = false
+    for (const arrow of this.pointers) {
+      arrow.follow(this.frame / this.frames, 1 - (1 - t) ** 3)
+      arrow.group.visible &&= this.pointing
+    }
+    single(this.pointers, this.camera.position.clone().sub(this.controls.target).normalize())
   }
 
   private clear() {
@@ -406,7 +428,6 @@ export class ExercisePlayer {
     }
     parts.forEach((part, i) => stretch(part, skin.ends, 6 * i))
     rigid.forEach((part, i) => place(part, skin.places, 7 * i))
-    this.aim()
     this.options.onFrame?.(this.frame)
   }
 
@@ -453,6 +474,8 @@ export class ExercisePlayer {
       if (stale) this.draw()
       if (this.running && !this.mistake && !this.move) this.controls.update(dt)
     }
+    // Also when only the camera moved: it decides which arrows fall on top of each other.
+    if (this.pointers.length) this.aim()
     this.renderer.render(this.scene, this.camera)
     if (this.loaded && (this.running || this.change || this.move)) this.wake()
     else this.last = 0
