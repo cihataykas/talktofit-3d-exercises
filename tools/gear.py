@@ -38,7 +38,7 @@ ADD = {
            'Barbell Spinal Jefferson Curl; Bodyweight Spinal Jefferson Curl; Dumbbell Spinal Jefferson Curl; Kettlebell Spinal Jefferson Curl; 2-to-1 Landing',
     'machine': 'Belt Squat; Single-Leg Press; Calf Press; Reverse Hack Squat; Pendulum Squat / V-Squat; Seated Leg Curl; Lying Leg Curl; '
                'Back Extension; B-stance Back Extension; Dumbbell Back Extension; Reverse Hyperextension; Roman Chair 45 Degree Side Bend; '
-               'Standing Calf Raise Machine Shrug; Reverse Pec Deck; Chest-Supported T-Bar Row',
+               'Standing Calf Raise Machine Shrug; Reverse Pec Deck; Chest-Supported T-Bar Row; Seated Single Leg Curl',
     'cable': 'Hamstring Curl; Cable Single Leg Laying Leg Curl; Lat Pulldown; Wide-Grip Lat Pulldown; Narrow Pulldown; Neutral-Grip Lat Pulldown; '
              'Single-Arm Lat Pulldown; Straight-Arm Lat Pulldown; Reverse-Grip Tricep Pushdown; Machine Cable V Bar Push Downs; Bayesian Curl; '
              'Straight Bar Bench Mid Row',

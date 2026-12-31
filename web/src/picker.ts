@@ -55,16 +55,16 @@ function figure(title: string, areas: [string, string][]) {
 }
 
 /**
- * Fills the dialog with the body picture and the muscles per group. Any number of muscles can be chosen, and an exercise has to work all of them:
- * `changed` is called after every choice, `done` when the dialog closes.
+ * Fills the dialog with the body picture and the muscles per group. Any number of muscles can be chosen, and an exercise has to work all of them.
+ * `chosen` belongs to the caller, `changed` is called after every choice in the dialog, `done` when it closes.
+ * Returns a function that shows a choice made elsewhere.
  */
-export function picker(dialog: HTMLDialogElement, count: (muscle: string) => number, changed: (chosen: Set<string>) => void, done: () => void) {
+export function picker(dialog: HTMLDialogElement, count: (muscle: string) => number, chosen: Set<string>, changed: () => void, done: () => void) {
   dialog.innerHTML = `<header><h2>Pick muscles</h2><div><button data-clear>Clear</button> <button data-close>Show exercises</button></div></header>
     <div class="picker"><div class="figures">${figure('Front', FRONT)}${figure('Back', BACK)}</div>
     <div class="groups">${Object.entries(GROUPS)
       .map(([group, muscles]) => `<section><h3>${group}</h3><div class="chips">${muscles.map(([name, label]) => `<button data-muscle="${name}">${label} <small>${count(name)}</small></button>`).join('')}</div></section>`)
       .join('')}</div></div>`
-  const chosen = new Set<string>()
   const all = () => dialog.querySelectorAll<HTMLElement>('[data-muscle]')
   const press = () => {
     for (const e of all()) e.setAttribute('aria-pressed', String(chosen.has(e.dataset.muscle!)))
@@ -78,7 +78,7 @@ export function picker(dialog: HTMLDialogElement, count: (muscle: string) => num
     if (!name) chosen.clear()
     else if (!chosen.delete(name)) chosen.add(name)
     press()
-    changed(chosen)
+    changed()
   }
   // Pointing at a muscle lights it up in the picture and in the list.
   const light = (target: EventTarget) => {
@@ -96,4 +96,5 @@ export function picker(dialog: HTMLDialogElement, count: (muscle: string) => num
       choose(e.target)
     }
   }
+  return press
 }

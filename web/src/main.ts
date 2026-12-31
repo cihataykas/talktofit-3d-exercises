@@ -15,6 +15,7 @@ interface Exercise {
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const time = $<HTMLInputElement>('time')
 const search = $<HTMLInputElement>('search')
+const filter = $<HTMLSelectElement>('muscle')
 const message = $('message')
 
 let exercises: Exercise[] = []
@@ -22,11 +23,13 @@ let shown: Exercise[] = []
 let current: Exercise | undefined
 let sex: Sex = 'male'
 let muscle = 0
-/** The muscles chosen in the picker. None means all. */
-let wanted = new Set<string>()
 let mistake: Mistake | null = null
 let wrong = false
 let gear: Gear = { on: false, have: [] }
+/** The chosen muscles, shared by the dropdown and the body picture. None means all. */
+const wanted = new Set<string>()
+/** What the dropdown shows when the body picture has more than one muscle. */
+const several = new Option('', 'several')
 
 const player = new ExercisePlayer($<HTMLCanvasElement>('stage'), {
   data: import.meta.env.BASE_URL,
@@ -117,20 +120,28 @@ function mark() {
 }
 
 function list() {
-  const words = search.value.toLowerCase().split(/\s+/)
+  const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
+  const named = (e: Exercise, word: string) => e.name.toLowerCase().includes(word)
+  const works = (e: Exercise, word: string) => e.muscles.some((m) => m.name.toLowerCase().includes(word))
   shown = exercises.filter(
-    (e) => canDo(e.id, gear) && words.every((w) => e.name.toLowerCase().includes(w)) && [...wanted].every((name) => e.muscles.some((m) => m.name === name)),
+    (e) => canDo(e.id, gear) && words.every((w) => named(e, w) || works(e, w)) && [...wanted].every((name) => e.muscles.some((m) => m.name === name)),
   )
-  // With muscles chosen, the exercises that work them hardest come first. Equal ones keep their order.
+  // With muscles chosen, the exercises that work them hardest come first. Equal shares keep their order.
   if (wanted.size) {
     // A few exercises name a muscle twice: the higher share counts.
-    const score = (e: Exercise) => [...wanted].reduce((sum, name) => sum + Math.max(0, ...e.muscles.filter((m) => m.name === name).map((m) => m.share)), 0)
-    shown.sort((a, b) => score(b) - score(a))
+    const share = (e: Exercise) => [...wanted].reduce((sum, name) => sum + Math.max(...e.muscles.filter((m) => m.name === name).map((m) => m.share)), 0)
+    shown.sort((a, b) => share(b) - share(a))
   }
+  // Exercises with every word in their name come first, then those that only work the muscle.
+  const byName = (e: Exercise) => words.every((w) => named(e, w))
+  shown.sort((a, b) => Number(byName(b)) - Number(byName(a)))
   // Say when the gear filter hides exercises, so that a low number is no surprise.
   const of = gear.on ? ` of ${exercises.length}` : ''
   $('count').textContent = `${shown.length}${of} ${shown.length === 1 && !of ? 'exercise' : 'exercises'}${gear.on ? ' · My gear is on' : ''}`
   if (!shown.length && wanted.size > 1) $('count').textContent += '. No exercise works all of these, so remove a muscle.'
+  // The picker says how many are left, as every further muscle takes some away.
+  const done = $('body').querySelector('[data-close]')
+  if (done) done.textContent = `Show ${shown.length} ${shown.length === 1 ? 'exercise' : 'exercises'}`
   $('list').replaceChildren(
     ...shown.map((e) => {
       const item = document.createElement('li')
@@ -147,9 +158,6 @@ function list() {
       return item
     }),
   )
-  // The picker says how many are left, as every further muscle takes some away.
-  const done = $('body').querySelector('[data-close]')
-  if (done) done.textContent = `Show ${shown.length} ${shown.length === 1 ? 'exercise' : 'exercises'}`
   mark()
 }
 
@@ -175,6 +183,11 @@ time.oninput = () => {
 }
 $<HTMLSelectElement>('speed').onchange = (e) => (player.speed = Number((e.target as HTMLSelectElement).value))
 search.oninput = list
+function refresh() {
+  list()
+  // Show the top of the new order, not the place of the open exercise.
+  $('list').scrollTop = 0
+}
 for (const b of document.querySelectorAll<HTMLElement>('[data-sex]')) {
   b.onclick = () => (location.hash = `${current?.id}/${b.dataset.sex}`)
 }
@@ -199,6 +212,7 @@ fetch(`${import.meta.env.BASE_URL}catalog.json`)
   .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
   .then((all: Exercise[]) => {
     exercises = all
+    for (const name of [...new Set(all.flatMap((e) => e.muscles.map((m) => m.name)))].sort()) filter.add(new Option(name))
     const works = (name: string) => all.filter((e) => canDo(e.id, gear) && e.muscles.some((m) => m.name === name)).length
     gearPicker($<HTMLDialogElement>('owned'), (next) => {
       gear = next
@@ -209,16 +223,18 @@ fetch(`${import.meta.env.BASE_URL}catalog.json`)
     })
     $('gear').onclick = () => $<HTMLDialogElement>('owned').showModal()
     let changed = false
-    picker(
+    const showChosen = picker(
       $<HTMLDialogElement>('body'),
       works,
-      (chosen) => {
-        wanted = chosen
+      wanted,
+      () => {
         changed = true
-        search.value = ''
-        $('pick').textContent = !chosen.size ? 'Pick muscles on the body' : chosen.size > 2 ? `${chosen.size} muscles chosen` : [...chosen].join(', ')
-        list()
-        $('list').scrollTop = 0
+        // The dropdown shows the same choice.
+        several.textContent = `${wanted.size} muscles`
+        if (wanted.size > 1) filter.add(several)
+        else several.remove()
+        filter.value = wanted.size > 1 ? several.value : ([...wanted][0] ?? '')
+        refresh()
       },
       () => {
         // With the gear filter on, the chosen muscles may have no exercise left.
@@ -226,7 +242,20 @@ fetch(`${import.meta.env.BASE_URL}catalog.json`)
         changed = false
       },
     )
-    $('pick').onclick = () => $<HTMLDialogElement>('body').showModal()
+    filter.onchange = () => {
+      if (filter.value !== several.value) {
+        wanted.clear()
+        if (filter.value) wanted.add(filter.value)
+        several.remove()
+        showChosen()
+      }
+      refresh()
+    }
+    $('pick').onclick = () => {
+      $<HTMLDialogElement>('body').showModal()
+      list()
+    }
+    list()
     return open()
   })
   .catch((error) => {

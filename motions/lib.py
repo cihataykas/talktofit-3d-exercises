@@ -37,7 +37,7 @@ def ex(name, muscle, keys, seconds=3.4, times=None, base=None, rig=None, camera=
     gear(g): extra equipment. Everything else sets the modes of the engine."""
     if times is None: times = [j / len(keys) for j in range(len(keys))] if flow else REP
     if isinstance(times, tuple) and len(times) == 4 and not isinstance(times[0], tuple): times = rep(times)
-    if rig is None: rig = 'palm-flat' if 'flat' in (modes.get('arm'), modes.get('armL'), modes.get('armR')) else 'grip' if prop or modes.get('arm') in ('bar', 'hang') else 'palm'
+    if rig is None: rig = 'palm-bend' if 'flat' in (modes.get('arm'), modes.get('armL'), modes.get('armR')) else 'grip' if prop or modes.get('arm') in ('bar', 'hang') else 'palm'
     ALL.append(dict(id=id or slug(name), name=name, muscles=muscles(muscle), seconds=seconds, rig=rig, camera=camera, prop=prop, held=held, gear=gear, bar=bar,
                     spec=dict(base=base or {}, keys=keys, times=times, flow=flow, modes=modes)))
 
@@ -66,6 +66,8 @@ HOLD = [(0, 0), (.5, 1), (1, 0)]
 BRIDGE = dict(u=(.34, -.015, 1), el=(1, 0, -.1), eb=10, tw=175, pin=(0, .042, -1.03), fw=.062, fo=5, kn=(.06, 1, 0))
 ONBACK = dict(root='pin', at='back', axes=(0, 1, 1), camera=(1, .22, .5))
 def up_(t, **m): return dict(lean=-90 - t, bend=.22 * t, nod=5 + .6 * t, **m)
+def down_(t, **m): return up_(t, u=(.30, -.123 + .0012 * t, 1), **m)       # with the palms flat on the floor
+PALMS = dict(el=(1, 0, -.1), eb=8, tw=80)
 # on hands and knees
 QUAD = dict(lean=90, hf=90, kb=90, ap=62, ha=1, h=(.185, 0, .50), el=(.5, 0, -1), hy=0, pin=(0, .056, 0), nod=-10)
 FOURS = dict(root='pin', at='kneeR', axes=(0, 1, 1), leg='fk', arm='flat', camera=(1, .25, .45))

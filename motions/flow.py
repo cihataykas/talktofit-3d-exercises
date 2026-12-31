@@ -8,6 +8,7 @@ Root    bal: height from `drop` (share of height below standing), weight over th
         fix: hips at `hip`      pin: a named point stays at `pin`      rest: the lowest skin of `on` lies at `floor`
         sit: the skin lies against the pads of a machine. sit=[(names of the skin, f(sw, p) -> point on the pad, way out of it)], or a point of the body
              that is held at a value: (name, f -> point, direction). still=True keeps the hips of the first pose
+Ground  ground=[(part, name, which, height)]: `name` is changed on every body until the lowest skin of the part is at this height, see `ground`
 Legs    plant: fw half width (share of height), fo toes out, fz forward, fy up, fp heel up (+) or toes up (-), kn knee direction
         follow: ankle at ft (out, up, forward) from the hips, knee towards kn, the foot in line with the shin
         on: the foot is on a machine. step(k, sw, p) gives the middle of the sole, the way out of the plate, and where the toes point
@@ -18,6 +19,7 @@ Arms    fk: u upper arm, el where the point of the elbow looks, eb elbow bend, t
         hang: straight arms down to a bar, bz forward of the shoulder, never inside the legs
         mix: like ik, but where fl is 1 the hand is at the place hw in the room (with palm=True lying flat on the floor)
         on: the hand is on a machine. hold(k, sw, p) gives the place of the fist and the direction of the thumb, in metres of the room
+        own: own_arm(flow, k, sd, shoulder, p, axes) gives the place of the grip joint, the turn of the hand as a function of the forearm, and the direction of the elbow
         rail: how far a bar on rails moves forward for every metre up
         flat: open hand on the floor at h (out, up, forward), hy fingers inwards
 """
@@ -145,6 +147,26 @@ def settle(b, spec):
         keys[j]['drop'] = d
     return {**spec, 'keys': keys}
 
+def ground(b, spec):
+    """ground=[(part, name, which, height)]: the value of that name (its place `which` for a direction or a point) is found in every key so that the lowest
+    skin of the part is at the height, in m, whatever the build of the body. A fifth entry names the only keys it is for: a mistake may leave the floor there."""
+    wanted = spec['modes'].get('ground')
+    if not wanted: return spec
+    keys = [dict(k) for k in spec['keys']]; modes = {k: v for k, v in spec['modes'].items() if k != 'ground'}
+    for part, name, which, y, *only in wanted:
+        for j in (only[0] if only else range(len(keys))):
+            all_ = {**spec['base'], **keys[j]}; names = [name] if name in all_ or name + 'L' not in all_ else [name + 'L', name + 'R']; start = all_.get(names[0], 0)
+            put = lambda v: v if which is None else tuple(v if n == which else x for n, x in enumerate(start)); skin = skin_part(b, (part,), 1)
+            def height(v): keys[j].update({n: put(v) for n in names}); return skin.pose(Flow(b, {**spec, 'keys': [keys[j]], 'times': [0], 'flow': True, 'modes': modes}, 1).run()[0][0])[:, 1].min() - y
+            v0 = start if which is None else start[which]; h0 = height(v0)
+            if abs(h0) < 4e-3: continue
+            v1 = v0 + (2. if which is None else .04); h1 = height(v1)
+            for _ in range(8):
+                if abs(h1) < 5e-4 or abs(h1 - h0) < 1e-6: break
+                v0, h0, v1 = v1, h1, v1 - h1 * (v1 - v0) / (h1 - h0); h1 = height(v1)
+            assert abs(h1) < 3e-3, f'{part} does not reach the floor by {name}: {h1 * 1000:.0f} mm'
+    return {**spec, 'keys': keys}
+
 class Flow:
     """One exercise on one body."""
     def __init__(self, b, spec, n):
@@ -153,7 +175,7 @@ class Flow:
             fixed = lambda k: {q: (real({q: v})[q] if q in spec['modes']['real'] else v) for q, v in k.items()}; spec = {**spec, 'base': fixed(spec['base']), 'keys': [fixed(k) for k in spec['keys']]}
         if 'own' in spec['modes']: spec = {**spec, 'base': {**spec['base'], **spec['modes']['own'](b.h / 1.82)}}      # what depends on the size of the body
         self.heads = {k: spec['base'].get('hd' + k, spec['base'].get('hd')) for k in 'LR'}; spec = {**spec, 'base': {k: v for k, v in spec['base'].items() if k[:2] != 'hd'}}
-        spec = settle(b, spec)
+        spec = ground(b, settle(b, spec))
         if spec['modes'].get('barf') == 'press':      # a negative distance is measured from the skin of the chest
             S = b.h / 1.82; spec = {**spec, 'keys': [{**k, 'bar': (k['bar'][0], (chest_front(b, k['bar'][0] * S) + .0135) / S - k['bar'][1])} if 'bar' in k and k['bar'][1] < 0 else k for k in spec['keys']]}
         self.b, self.spec, self.n = b, spec, n; self.S = b.h / 1.82
@@ -215,6 +237,7 @@ class Flow:
                 u = m(g('u', k)); s = self.shift(sd, u, C, extra); sh = waist + C @ (sh0 + s); out['shoulders'][k] = s
                 out['hands'][k] = self.fk(k, sd, sh, u, el, g('eb', k), g('tw', k), g('wr', k)); continue
             u = self.last.get((i, k)); s = (self.shift(sd, u, C, extra) if u is not None else V(0, 0, 0)) + self.girdle.get((i, k), 0); out['shoulders'][k] = s; sh = waist + C @ (sh0 + s)
+            if mode == 'own': out['hands'][k] = self.g['own_arm'](self, k, sd, sh, p, A); continue
             if mode == 'on':
                 at, th = self.g['hold'](k, g('sw', k), p); d = at - sh; far = (b.arm + np.linalg.norm(b.grip[k])) * .997; self.miss[i, k] = max(0, length(d) - far); out['hands'][k] = (sh + d * min(1, far / length(d)), around(k, unit(th), b), el); continue
             if mode == 'head':      # the palm lies on the side of the head, the fingers point back
@@ -252,7 +275,7 @@ class Flow:
             out['hands'][k] = (at, q, el)
         if self.push is not None:      # keep hands and weights out of the body
             for j, k in enumerate('LR'):
-                v = self.push[i, j]
+                v = self.push[i, j] * (1 - float(np.clip(g('fl', k), 0, 1)) if self.arm[k] == 'mix' and self.g.get('palm') else 1)      # a hand that is down on the floor stays there
                 if self.arm[k] == 'flat' or not v.any(): continue
                 at, q, el = out['hands'][k]; sh = waist + C @ (b.p['shoulder' + k] - b.p['waist'] + out['shoulders'][k]); g_ = q(unit(at - sh)) @ b.grip[k]; d0 = np.linalg.norm(at - g_ - sh); d = at + v - g_ - sh; d1 = np.linalg.norm(d)
                 out['hands'][k] = (sh + d / d1 * np.clip(d1, min(d0, .38 * b.arm), max(d0, .990 * b.arm)) + g_, q, el)
@@ -458,6 +481,7 @@ class Flow:
         """Runs, then moves hands and weights that ended up inside the body to its surface, and runs again."""
         b, n = self.b, self.n; Ms, Ws, bars = self.run()
         if self.ease(Ws): Ms, Ws, bars = self.run()
+        if self.g.get('asis'): return Ms, Ws, bars      # the keys already keep the hands out of the body
         J = b.rig.joints; body = skin_part(b, ('pelvis', 'chest', 'neck', 'head', 'thigh', 'shin'), 6); hand = {k: skin_part(b, ('grip' + k, 'fore1' + k), 47) for k in 'LR'}
         if not hasattr(b, 'outward'):
             q, t = b.rig.rest, b.rig.tri; f = np.cross(q[t[:, 1]] - q[t[:, 0]], q[t[:, 2]] - q[t[:, 0]]); m = np.zeros_like(q); [np.add.at(m, t[:, c], f) for c in range(3)]; b.outward = m / np.maximum(np.linalg.norm(m, axis=1), 1e-12)[:, None]; b.own = b.rig.weight.argmax(1)
