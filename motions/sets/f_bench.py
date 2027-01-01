@@ -45,6 +45,9 @@ def cables(y=.22, bench=True, x=1.10, z=None):
     return g_
 fly('Cable Bench Chest Fly', prop=None, held=None, rig='grip', gear=cables())
 for n, m, a in (('Cable Bench Press', CH, 0), ('Cable Incline Bench Press', INC, 30), ('Cable Decline Bench Press', 'ch tr.6 fd.4', -18)): db_press(n, m, a, prop=None, held=None, rig='grip', gear=cables())
+# starts with the arms wide and the palms forward, the pulleys level with the hands there; the arms close between straight up and square to the chest
+WIDE = [FLY[0], dict(u=(1, -.03, 0), el=(0, -.25, -1), eb=32, tw=48)]
+ex('Incline Bench Cable Fly', 'ch fd.5 bi.25', [{**k, 'u': level(12, k['u']), 'el': level(12, k['el'])} for k in WIDE], 5.2, [(0, 1), (.03, 1), (.44, 0), (.60, 0), (.97, 1), (1, 1)], {**lying(45), 'fw': .21, 'fo': 26, 'kn': (.6, .7, .8)}, rig='grip', gear=cables(1.06), **LIE(45))
 # pullovers
 PO = [dict(h=(-.10, .02, .62)), dict(h=(-.10, .62, -.02))]
 ex('Barbell Pullover', 'la ch.8 tr.4', PO, 3.8, PRESS, {**lying(0), 'th': (-1, 0, 0), 'el': (1, .2, -.2)}, prop='bar-light', arm='ik', gear=lambda g: g.bench(False), **LIE())

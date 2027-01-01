@@ -9053,6 +9053,39 @@
   "set": "f_bench"
  },
  {
+  "id": "incline-bench-cable-fly",
+  "name": "Incline Bench Cable Fly",
+  "muscles": [
+   {
+    "name": "Chest",
+    "share": 1.0
+   },
+   {
+    "name": "Front Delts",
+    "share": 0.5
+   },
+   {
+    "name": "Biceps",
+    "share": 0.25
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "bent",
+    "label": "Elbows bend into a press",
+    "region": "elbows"
+   },
+   {
+    "id": "far",
+    "label": "Arms go too low",
+    "region": "shoulders"
+   }
+  ],
+  "frames": 156,
+  "fps": 30,
+  "set": "f_bench"
+ },
+ {
   "id": "barbell-pullover",
   "name": "Barbell Pullover",
   "muscles": [
