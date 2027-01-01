@@ -33,4 +33,14 @@ private let library = ExerciseLibrary(folder: URL(filePath: #filePath)
     #expect(throws: (any Error).self) { try ExerciseAsset(clip: Data("TTF1 but not really a clip".utf8)) }
     #expect(throws: (any Error).self) { try ExerciseAsset(clip: Data()) }
   }
+
+  @Test(.timeLimit(.minutes(1))) func saysWhenItIsReady() async throws {
+    let exercise = try #require(try library.exercises().first)
+    let player = ExercisePlayerView()
+    try await withCheckedThrowingContinuation { (ready: CheckedContinuation<Void, any Error>) in
+      player.onReady = { ready.resume() }
+      player.onError = { ready.resume(throwing: $0) }
+      player.load(exercise, .male, from: library)
+    }
+  }
 }

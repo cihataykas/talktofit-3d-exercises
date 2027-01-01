@@ -63,7 +63,7 @@ struct ExerciseAutoOrbit {
 
 /// Plays one exercise. Drag to turn, pinch to zoom, tap a muscle to show only that one.
 public final class ExercisePlayerView: UIView, UIGestureRecognizerDelegate {
-  /// The exercise is on screen.
+  /// The exercise is on screen. On iPhone and iPad this waits until the player is in a window and has a size.
   public var onReady: (() -> Void)?
   public var onError: ((any Error) -> Void)?
   /// 1 is the first muscle of the exercise, 0 is none.
@@ -256,6 +256,7 @@ public final class ExercisePlayerView: UIView, UIGestureRecognizerDelegate {
   /// Loads an exercise and starts it. A second call replaces the first.
   public func load(_ exercise: Exercise, _ sex: ExerciseSex, from library: ExerciseLibrary, accent: UIColor = .systemRed) {
     loadID += 1
+    if view.renderCallbacks.postProcess != nil { view.renderCallbacks.postProcess = nil }
     autoOrbit = ExerciseAutoOrbit()
     let id = loadID
     var (red, green, blue) = (CGFloat.zero, CGFloat.zero, CGFloat.zero)
@@ -314,13 +315,36 @@ public final class ExercisePlayerView: UIView, UIGestureRecognizerDelegate {
         for prop in self.props { self.contents.addChild(prop) }
         self.placeCamera()
         self.updateClock()
-        // Keep the loading cover visible through RealityKit's first draw.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
-          guard let self, self.loadID == id else { return }
-          self.onReady?()
-        }
+        self.awaitFirstDraw()
       } catch {
         if self?.loadID == id { self?.onError?(error) }
+      }
+    }
+  }
+
+  // Keep the loading cover visible through RealityKit's first draw. It calls
+  // this for every picture, and not while the player is off the screen.
+  private func awaitFirstDraw() {
+    let id = loadID
+    // On a Mac, RealityKit crashes when it gets a callback.
+    guard !ProcessInfo.processInfo.isMacCatalystApp else {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+        guard let self, self.loadID == id else { return }
+        self.onReady?()
+      }
+      return
+    }
+    view.renderCallbacks.postProcess = { [weak self] context in
+      let blit = context.commandBuffer.makeBlitCommandEncoder()
+      blit?.copy(from: context.sourceColorTexture, to: context.targetColorTexture)
+      blit?.endEncoding()
+      context.commandBuffer.addCompletedHandler { buffer in
+        guard buffer.status == .completed else { return }
+        DispatchQueue.main.async {
+          guard let self, self.loadID == id, self.view.renderCallbacks.postProcess != nil else { return }
+          self.view.renderCallbacks.postProcess = nil
+          self.onReady?()
+        }
       }
     }
   }
