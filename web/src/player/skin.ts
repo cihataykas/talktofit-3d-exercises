@@ -119,6 +119,10 @@ export class Skin {
   private readonly bones: Uint8Array
   private readonly bind: Float32Array
   private readonly arm: Uint8Array
+  /** Share of the torso (non-arm joints) in each arm-blended vertex: the armpit and the lats. */
+  private readonly torso: Float32Array
+  private readonly armJoint: Uint8Array
+  private readonly turn: Float64Array
   private readonly real: Float64Array
   private readonly dual: Float64Array
 
@@ -176,14 +180,25 @@ export class Skin {
     this.normals = new Float32Array(this.spans.length * 3)
     this.arm = new Uint8Array(this.spans.length)
     this.rest = new Float32Array(this.spans.length * 3)
+    this.torso = new Float32Array(this.spans.length)
+    this.armJoint = new Uint8Array(n).map((_, i) => Number(/^(upper|fore)/.test(names[i])))
+    this.turn = new Float64Array(n)
     for (let i = 0, c = 0; i < this.spans.length; i++) {
       va.set(0, 0, 0)
+      let body = 0
+      let all = 0
       for (let j = 0; j < this.spans[i]; j++, c++) {
         const joint = this.joints[this.bones[c]]
         const w = this.bind[4 * c + 3]
         va.add(vb.fromArray(this.bind, 4 * c).applyQuaternion(joint.rest)).addScaledVector(joint.origin, w)
         if (this.spans[i] > 1 && w > 0 && /^(upper|fore)/.test(joint.name)) this.arm[i] = 1
+        all += Math.abs(w)
+        if (!/^(upper|fore|grip)/.test(joint.name)) body += Math.abs(w)
       }
+      // How much the arm may NOT pull this vertex when the arm is far from rest: torso-side vertices
+      // (any torso weight) follow the torso more the more torso weight they carry and the further they
+      // sit below the shoulder joint (the lats and the side of the chest). Arm-only vertices: 0.
+      this.torso[i] = all > 0 ? body / all : 0
       va.toArray(this.rest, 3 * i)
     }
 
@@ -297,6 +312,7 @@ export class Skin {
       rotation(now, k, qa).multiply(qb.copy(joints[i].rest).conjugate())
       va.set(now[k + 3], now[k + 7], now[k + 11]).sub(vb.copy(joints[i].origin).applyQuaternion(qa))
       qa.toArray(real, 4 * i)
+      this.turn[i] = 2 * Math.acos(Math.min(1, Math.abs(qa.w)))
       qb.set(va.x / 2, va.y / 2, va.z / 2, 0).multiply(qa).toArray(dual, 4 * i)
     }
     for (let i = 0, c = 0; i < spans.length; i++) {
@@ -305,11 +321,20 @@ export class Skin {
       let y = 0
       let z = 0
       if (arm[i]) {
+        const first = c
         // Dual quaternions keep the shoulder and elbow round.
         let rx = 0, ry = 0, rz = 0, rw = 0, dx = 0, dy = 0, dz = 0, dw = 0
+        // The sculpt ties the lats and the armpit partly to the upper arm, so with the arm far from its
+        // rest (overhead, wide) they swung out like wings. The further the arm turns, the more these
+        // torso-side vertices follow the torso instead. Vertices of the arm itself (torso share 0) keep theirs.
+        const ts = this.torso[i]
         for (; c < end; c++) {
           const b = 4 * bones[c]
           let w = bind[4 * c + 3]
+          if (ts > 0.15 && this.armJoint[bones[c]]) {
+            const x = Math.min(1, Math.max(0, (this.turn[bones[c]] - 0.6) / 1.4))
+            w *= 1 - Math.min(0.9, 1.6 * ts) * x * x * (3 - 2 * x)
+          }
           if (rx * real[b] + ry * real[b + 1] + rz * real[b + 2] + rw * real[b + 3] < 0) w = -w
           rx += w * real[b]
           ry += w * real[b + 1]
@@ -327,6 +352,37 @@ export class Skin {
         x = va.x + 2 * qb.x
         y = va.y + 2 * qb.y
         z = va.z + 2 * qb.z
+        // Torso-side skin (the lats, the side of the chest) may not swing out past the side of the body:
+        // beyond its rest width + 1.5 cm only a seventh of the overshoot is kept, so it lies along the side.
+        // Measured in the torso's own frame (so a leaning or twisting trunk is not affected): where the
+        // torso alone would carry the vertex, and the torso's sideways axis.
+        if (ts > 0.005) {
+          let tx = 0, ty = 0, tz = 0, tw = 0, top = -1, topW = 0
+          for (let e = first; e < end; e++) {
+            if (this.armJoint[bones[e]] || joints[bones[e]].name.startsWith('grip')) continue
+            const k = 12 * bones[e]
+            const bx = bind[4 * e], by = bind[4 * e + 1], bz = bind[4 * e + 2], w = bind[4 * e + 3]
+            tx += now[k] * bx + now[k + 1] * by + now[k + 2] * bz + now[k + 3] * w
+            ty += now[k + 4] * bx + now[k + 5] * by + now[k + 6] * bz + now[k + 7] * w
+            tz += now[k + 8] * bx + now[k + 9] * by + now[k + 10] * bz + now[k + 11] * w
+            tw += w
+            if (w > topW) { topW = w; top = bones[e] }
+          }
+          if (tw > 0 && top >= 0) {
+            const k = 12 * top
+            const side = Math.sign(rest[3 * i]) || 1
+            // Sideways axis of the torso joint, pointing out of this side of the body.
+            const sx = now[k] * side, sy = now[k + 4] * side, sz = now[k + 8] * side
+            const out = (x - tx / tw) * sx + (y - ty / tw) * sy + (z - tz / tw) * sz
+            const free = 0.015
+            if (out > free) {
+              const cut = (out - free) * (1 - Math.max(0.15, 1 - 6 * ts))
+              x -= cut * sx
+              y -= cut * sy
+              z -= cut * sz
+            }
+          }
+        }
       } else {
         for (; c < end; c++) {
           const k = 12 * bones[c]
