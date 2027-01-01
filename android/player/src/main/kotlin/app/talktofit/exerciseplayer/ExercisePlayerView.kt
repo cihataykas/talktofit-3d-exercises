@@ -38,6 +38,20 @@ class ExercisePlayerView @JvmOverloads constructor(context: Context, attributes:
             field = value
             change { playback.speed = value }
         }
+
+    /** Turns slowly until somebody touches it. */
+    var turnsByItself = true
+        set(value) {
+            field = value
+            change { playback.turnsByItself = value }
+        }
+
+    /**
+     * A tap on the body chooses the muscle. When false, a muscle that is already chosen stays, and a tap only calls the
+     * click listener of this view.
+     */
+    var tapsMuscles = true
+
     var theme = ExerciseTheme.SOFT_BLUE
         set(value) {
             field = value
@@ -108,10 +122,12 @@ class ExercisePlayerView @JvmOverloads constructor(context: Context, attributes:
 
         override fun onSingleTapUp(event: MotionEvent): Boolean {
             performClick()
+            if (!tapsMuscles) return true
             val (x, y) = event.x to event.y
             change {
                 val hit = hit(x, y)
                 post {
+                    if (!tapsMuscles) return@post
                     muscle = if (hit == muscle) 0 else hit
                     onMuscle?.invoke(muscle)
                 }

@@ -11,6 +11,7 @@ internal class Playback {
         private set
     var playing = true
     var speed = 1f
+    var turnsByItself = true
 
     /** No turning and no blending, for people who switched animations off. */
     var still = false
@@ -74,7 +75,7 @@ internal class Playback {
             }
             if (t >= 1) change = null
         }
-        camera.tick(dt, turn = playing && !still)
+        camera.tick(dt, turn = playing && turnsByItself && !still)
         if (playing) {
             val rush = if (skin.rushes) weights["tempo"] ?: 0f else 0f
             clock = (clock + dt * skin.header.fps * speed * (1 + rush)) % skin.frames

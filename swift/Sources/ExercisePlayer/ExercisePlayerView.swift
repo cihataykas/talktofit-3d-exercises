@@ -69,6 +69,10 @@ public final class ExercisePlayerView: UIView, UIGestureRecognizerDelegate {
   /// 1 is the first muscle of the exercise, 0 is none.
   public var onMuscle: ((Int) -> Void)?
   public var playing = true { didSet { updateClock() } }
+  /// Turns slowly until somebody touches it.
+  public var turnsByItself = true { didSet { updateClock() } }
+  /// A tap on the body chooses the muscle. When false, a muscle that is already chosen stays.
+  public var tapsMuscles = true { didSet { taps.isEnabled = tapsMuscles } }
   /// The mistake to look at. The camera goes to its place, or back to the whole body with nil.
   public var mistake: Exercise.Mistake? { didSet { if oldValue != mistake { selectGuide(previous: oldValue); showForm() } } }
   /// False shows the good form at the place of the `mistake`.
@@ -96,6 +100,7 @@ public final class ExercisePlayerView: UIView, UIGestureRecognizerDelegate {
 
   private let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
   private let root = AnchorEntity(world: .zero)
+  private let taps = UITapGestureRecognizer()
   struct MusclePaint: Equatable {
     var rgb: Int = 0
     var opacity: [Float] = []
@@ -182,7 +187,8 @@ public final class ExercisePlayerView: UIView, UIGestureRecognizerDelegate {
     pan.maximumNumberOfTouches = 1
     addGestureRecognizer(pan)
     addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinch)))
-    addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap)))
+    taps.addTarget(self, action: #selector(tap))
+    addGestureRecognizer(taps)
   }
   public required init?(coder: NSCoder) { nil }
 
@@ -338,7 +344,7 @@ public final class ExercisePlayerView: UIView, UIGestureRecognizerDelegate {
 
   private func updateClock() {
     if !playing { lastTime = nil }
-    if !playing || window == nil || mistake != nil || transition != nil { autoOrbit.pause() }
+    if !playing || !turnsByItself || window == nil || mistake != nil || transition != nil { autoOrbit.pause() }
     guard playing || transition != nil || form.active, let clip, window != nil else {
       clock?.invalidate()
       clock = nil
@@ -359,7 +365,7 @@ public final class ExercisePlayerView: UIView, UIGestureRecognizerDelegate {
       angle = move.start.toward(move.end, by: t*t*(3-2*t))
       if t == 1 { transition = nil }
       placeCamera()
-    } else if playing && mistake == nil && !UIAccessibility.isReduceMotionEnabled {
+    } else if playing && turnsByItself && mistake == nil && !UIAccessibility.isReduceMotionEnabled {
       let turn = autoOrbit.advance(to: link.timestamp)
       if turn > 0 {
         angle?.yaw += turn

@@ -29,6 +29,16 @@ private let library = ExerciseLibrary(folder: URL(filePath: #filePath)
     }
   }
 
+  @Test func tapsOnlyWhenItMay() throws {
+    let player = ExercisePlayerView()
+    let tap = try #require(player.gestureRecognizers?.first { $0 is UITapGestureRecognizer })
+    #expect(tap.isEnabled)
+    player.tapsMuscles = false
+    #expect(!tap.isEnabled)
+    player.tapsMuscles = true
+    #expect(tap.isEnabled)
+  }
+
   @Test func refusesDamagedClips() {
     #expect(throws: (any Error).self) { try ExerciseAsset(clip: Data("TTF1 but not really a clip".utf8)) }
     #expect(throws: (any Error).self) { try ExerciseAsset(clip: Data()) }

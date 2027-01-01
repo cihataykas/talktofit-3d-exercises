@@ -94,6 +94,8 @@ export class ExercisePlayer {
   private pointing: boolean
   private arrowStyle: ArrowStyle
   speed = 1
+  /** Turns slowly until somebody touches it. */
+  turnsByItself = true
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -472,7 +474,7 @@ export class ExercisePlayer {
         stale ||= before !== this.frame
       }
       if (stale) this.draw()
-      if (this.running && !this.mistake && !this.move) this.controls.update(dt)
+      if (this.running && this.turnsByItself && !this.mistake && !this.move) this.controls.update(dt)
     }
     // Also when only the camera moved: it decides which arrows fall on top of each other.
     if (this.pointers.length) this.aim()

@@ -12,10 +12,14 @@ public struct ExercisePlayer: UIViewRepresentable {
   private let wrong: Bool
   private let theme: ExerciseTheme
   private let accent: Color
+  private let turnsByItself: Bool
+  private let tapsMuscles: Bool
 
   /// `mistake` moves the camera to that part of the body. With `wrong` false it stays there and shows the good form.
+  /// `turnsByItself` and `tapsMuscles` switch off the slow turn and the taps. A muscle that is already chosen stays.
   public init(_ exercise: Exercise, sex: ExerciseSex = .male, library: ExerciseLibrary, playing: Bool = true,
-              mistake: Exercise.Mistake? = nil, wrong: Bool = true, theme: ExerciseTheme = .softBlue, accent: Color = .red) {
+              mistake: Exercise.Mistake? = nil, wrong: Bool = true, theme: ExerciseTheme = .softBlue, accent: Color = .red,
+              turnsByItself: Bool = true, tapsMuscles: Bool = true) {
     self.exercise = exercise
     self.sex = sex
     self.library = library
@@ -24,6 +28,8 @@ public struct ExercisePlayer: UIViewRepresentable {
     self.wrong = wrong
     self.theme = theme
     self.accent = accent
+    self.turnsByItself = turnsByItself
+    self.tapsMuscles = tapsMuscles
   }
 
   public final class Coordinator {
@@ -38,6 +44,8 @@ public struct ExercisePlayer: UIViewRepresentable {
     let model = "\(exercise.id)-\(sex.rawValue)"
     view.theme = theme
     view.playing = playing
+    view.turnsByItself = turnsByItself
+    view.tapsMuscles = tapsMuscles
     view.wrong = wrong
     view.mistake = mistake
     if context.coordinator.shown != model {
