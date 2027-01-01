@@ -33,6 +33,14 @@ npm run dev
 
 The files take about 300 MB.
 
+## Run it in Docker
+
+```bash
+docker compose up --build
+```
+
+The site is then at <http://localhost:8080>, or wherever `WEB_PORT` points. The image builds the player with Node and serves `web/dist` with nginx, so nothing needs Node on the host. Exercise data is baked into the image; run `docker compose build` again after changing anything under `data/`.
+
 ## Use it on the web
 
 Copy [`web/src/player`](web/src/player) into your project, install `three`, and put the `data` folder on your server.
