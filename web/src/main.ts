@@ -179,6 +179,7 @@ for (const b of document.querySelectorAll<HTMLElement>('[data-form]')) {
 }
 addEventListener('hashchange', open)
 addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return
   const target = e.target as HTMLElement
   if (target.closest('input, select, textarea, [contenteditable="true"]')) return
   if (e.key === ' ') {
