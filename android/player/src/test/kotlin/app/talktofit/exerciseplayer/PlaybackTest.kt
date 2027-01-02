@@ -99,6 +99,23 @@ class PlaybackTest {
     }
 
     @Test
+    fun turnsByItselfOnlyWhenItMay() {
+        val playback = Playback().apply { show(skin("barbell-bench-press", ExerciseSex.MALE)) }
+        fun turns(): Boolean {
+            playback.camera.place(1f)
+            val before = playback.camera.eye.copyOf()
+            repeat(60) { playback.tick(1 / 60f) }
+            playback.camera.place(1f)
+            return !before.contentEquals(playback.camera.eye)
+        }
+        assertTrue(turns())
+        playback.turnsByItself = false
+        assertTrue(!turns())
+        playback.turnsByItself = true
+        assertTrue(turns())
+    }
+
+    @Test
     fun refusesDamagedClips() {
         assertThrows(IOException::class.java) { Asset.clip("TTF1 but not really a clip".toByteArray()) }
         assertThrows(IOException::class.java) { Asset.clip(ByteArray(0)) }
