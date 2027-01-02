@@ -66,15 +66,25 @@ class ExercisePlayerView @JvmOverloads constructor(context: Context, attributes:
         private set
 
     private val stage = Stage(object : Stage.Events {
-        private var shown: Scene? = null
+        private var drawn: Scene? = null
+        private var pictures = 0
         private var frame = -1
         override fun onDrawn(scene: Scene?, frame: Int) {
-            if (scene == null || scene === shown && frame == this.frame) return
-            val first = scene !== shown
-            shown = scene
+            if (scene == null) return
+            if (scene !== drawn) {
+                drawn = scene
+                pictures = 0
+                this.frame = -1
+            }
+            // Android does not say when a picture is on the screen. Some wait for it, up to five on a fast screen.
+            // So when the sixth is drawn, the first was there.
+            if (pictures < 6) {
+                pictures++
+                if (pictures < 6) drawAgain() else post { if (scene === latest) onReady?.invoke() }
+            }
+            if (frame == this.frame) return
             this.frame = frame
             post {
-                if (first) onReady?.invoke()
                 this@ExercisePlayerView.frame = frame
                 onFrame?.invoke(frame)
             }
@@ -87,6 +97,9 @@ class ExercisePlayerView @JvmOverloads constructor(context: Context, attributes:
         override fun drawAgain() = requestRender()
     })
     private var request = 0
+
+    /** The scene of the last request, once it is loaded. */
+    private var latest: Scene? = null
     private var picture: Pair<ExerciseSex, Picture>? = null
 
     private val pinch = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
@@ -132,6 +145,7 @@ class ExercisePlayerView @JvmOverloads constructor(context: Context, attributes:
     /** Loads an exercise and starts it. A second call replaces the first. */
     fun load(exercise: Exercise, sex: ExerciseSex, library: ExerciseLibrary) {
         val id = ++request
+        latest = null
         val known = picture?.takeIf { it.first == sex }?.second
         muscle = 0
         contentDescription = exercise.name
@@ -144,6 +158,7 @@ class ExercisePlayerView @JvmOverloads constructor(context: Context, attributes:
                 )
                 post {
                     if (id != request) return@post
+                    latest = scene
                     picture = sex to scene.picture
                     change { show(scene) }
                 }
